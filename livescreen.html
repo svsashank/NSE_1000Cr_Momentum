@@ -393,6 +393,7 @@ const GITHUB_REPO  = 'NSE_1000Cr_Momentum';
   <div class="tab" onclick="switchTab('delta',this)">Rebalance Delta</div>
   <div class="tab" onclick="switchTab('history',this)">Run History</div>
   <div class="tab" onclick="switchTab('performance',this)">📈 Performance</div>
+  <div class="tab" onclick="switchTab('sectors',this)">🔄 Sector Rotation</div>
 </div>
 
 <div id="panel-top15"    class="panel active"><div class="empty">Run a screen or wait for data to load…</div></div>
@@ -412,6 +413,7 @@ const GITHUB_REPO  = 'NSE_1000Cr_Momentum';
 </div>
 <div id="panel-delta"   class="panel"><div class="empty">Run a screen to see rebalance delta.</div></div>
 <div id="panel-history" class="panel"><div class="empty">Loading run history…</div></div>
+<div id="panel-sectors" class="panel"><div class="empty">Loading sector data…</div></div>
 
 <div id="panel-performance" class="panel">
   <div style="padding:16px 0 8px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
@@ -553,6 +555,7 @@ function switchTab(id, el) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   el.classList.add('active');
   document.getElementById(`panel-${id}`).classList.add('active');
+  if (id === 'sectors') renderSectors();
 }
 
 // ── PAT toggle ────────────────────────────────────────────────────────────────
@@ -663,7 +666,7 @@ function setRunStatus(msg, cls) {
 
 // ── Load all data ─────────────────────────────────────────────────────────────
 async function loadAll() {
-  await Promise.all([loadLatestScreen(), loadPortfolio(), loadHistory()]);
+  await Promise.all([loadLatestScreen(), loadPortfolio(), loadHistory(), loadIndustryData()]);
 }
 
 // ── Top 15 + All Passing + Delta ──────────────────────────────────────────────
@@ -793,7 +796,7 @@ function renderTop15(runDate, filters) {
   </div>
   <div class="tbl-wrap"><table>
   <thead><tr>
-    <th>#</th><th>Ticker</th><th>Price</th><th>Rank Score</th>
+    <th>#</th><th>Ticker</th><th>Industry</th><th>Price</th><th>Rank Score</th>
     <th>RSI</th><th>Vol %</th><th>ADV ₹Cr</th><th>CMF</th><th>% from 52W High</th>
   </tr></thead><tbody>`;
 
@@ -807,6 +810,7 @@ function renderTop15(runDate, filters) {
     html += `<tr style="${rowStyle}">
       <td class="rank">${r.index ?? i+1}</td>
       <td class="ticker-cell">${r.ticker}${nmBadge}</td>
+      ${indCell(r.ticker)}
       <td>₹${fmtNum(r.price)}</td>
       <td>${fmtNum(r.rank_score, 4)}</td>
       <td>${fmtNum(r.rsi, 1)}</td>
@@ -833,7 +837,7 @@ function renderPassing(runDate) {
   </div>
   <div class="tbl-wrap"><table>
   <thead><tr>
-    <th>#</th><th>Ticker</th><th>Price</th><th>Rank Score</th>
+    <th>#</th><th>Ticker</th><th>Industry</th><th>Price</th><th>Rank Score</th>
     <th>RSI</th><th>Vol %</th><th>ADV ₹Cr</th><th>CMF</th><th>MCap ₹Cr</th>
   </tr></thead><tbody>`;
 
@@ -844,6 +848,7 @@ function renderPassing(runDate) {
     html += `<tr>
       <td class="rank">${r.index ?? i+1}</td>
       <td class="ticker-cell">${r.ticker}${nearMissBadge}</td>
+      ${indCell(r.ticker)}
       <td>₹${fmtNum(r.price)}</td>
       <td>${fmtNum(r.rank_score, 4)}</td>
       <td>${fmtNum(r.rsi, 1)}</td>
@@ -1645,10 +1650,11 @@ function renderPortfolio() {
     return;
   }
   let html = `<div class="tbl-wrap"><table>
-  <thead><tr><th>Ticker</th><th>Shares</th><th>Avg Cost</th><th></th></tr></thead><tbody>`;
+  <thead><tr><th>Ticker</th><th>Industry</th><th>Shares</th><th>Avg Cost</th><th></th></tr></thead><tbody>`;
   currentPortfolio.forEach(r => {
     html += `<tr>
       <td class="ticker-cell">${r.ticker}</td>
+      ${indCell(r.ticker)}
       <td>${r.shares ?? '—'}</td>
       <td>${r.avg_cost ? '₹'+fmtNum(r.avg_cost) : '—'}</td>
       <td><button class="btn-sm danger" onclick="deleteHolding('${r.ticker}')">Remove</button></td>
@@ -1780,6 +1786,257 @@ async function loadHistory() {
 }
 
 // ── Init ──────────────────────────────────────────────────────────────────────
+// ── Sector Rotation (informational only) ─────────────────────────────────────
+// Reads industry_map.json + sector_rotation.json (written by GitHub Actions).
+// Nothing here feeds ranking, filters, rebalance or the portfolio tables' logic.
+let INDUSTRY_MAP = null;      // SYM -> {macro, sector, industry, basic, name}
+let SECTOR_ROT   = null;      // output of sector_rotation.py
+let SR_STATE = { level: 'sector', minN: 3, sort: 'score', open: null };
+const SR_LEVEL_LABEL = { sector: 'Sector (22)', industry: 'Industry (59)', basic: 'Basic Industry (197)' };
+
+function srNorm(t) { return String(t || '').replace(/\.(NS|BO)$/i, '').toUpperCase(); }
+function srEsc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function indLabel(ticker, level) {
+  if (!INDUSTRY_MAP) return '';
+  const c = INDUSTRY_MAP[srNorm(ticker)];
+  if (!c) return '';
+  return c[level || 'basic'] || c.industry || c.sector || '';
+}
+function indCell(ticker) {
+  const sym = srNorm(ticker);
+  const c = INDUSTRY_MAP ? INDUSTRY_MAP[sym] : null;
+  const tip = c ? `${c.macro} › ${c.sector} › ${c.industry} › ${c.basic}` : '';
+  const txt = c ? (c.basic || c.industry || c.sector) : '';
+  return `<td class="ind-cell" data-sym="${srEsc(sym)}" title="${srEsc(tip)}" style="font-size:12px;color:var(--muted);white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis">${srEsc(txt) || (INDUSTRY_MAP ? '—' : '')}</td>`;
+}
+// Tables may render before the map arrives — fill their industry cells afterwards.
+function fillIndustryCells() {
+  if (!INDUSTRY_MAP) return;
+  document.querySelectorAll('td.ind-cell').forEach(td => {
+    const c = INDUSTRY_MAP[td.dataset.sym];
+    td.textContent = c ? (c.basic || c.industry || c.sector) : '—';
+    td.title = c ? `${c.macro} › ${c.sector} › ${c.industry} › ${c.basic}` : 'Not classified yet';
+  });
+}
+
+async function loadIndustryData() {
+  const bust = '?t=' + Math.floor(Date.now() / 600000);   // 10-min cache bucket
+  try {
+    const r = await fetch('industry_map.json' + bust);
+    if (r.ok) INDUSTRY_MAP = (await r.json()).tickers || null;
+  } catch (e) { console.warn('industry_map.json not available', e); }
+  try {
+    const r = await fetch('sector_rotation.json' + bust);
+    if (r.ok) SECTOR_ROT = await r.json();
+  } catch (e) { console.warn('sector_rotation.json not available', e); }
+  fillIndustryCells();
+  renderSectors();
+}
+
+// value at last index and value `lag` runs earlier (or earliest available)
+function srDelta(arr, lag) {
+  if (!arr || !arr.length) return null;
+  const last = arr[arr.length - 1];
+  if (last == null) return null;
+  let i = Math.max(0, arr.length - 1 - lag);
+  while (i < arr.length - 1 && arr[i] == null) i++;
+  if (i >= arr.length - 1 || arr[i] == null) return null;
+  return last - arr[i];
+}
+function srPhase(score, d) {
+  if (score == null || d == null) return { t: '—', c: 'var(--muted)', tip: 'Not enough history yet' };
+  if (score >= 50 && d >= 0) return { t: 'Leading',   c: 'var(--green)',  tip: 'Above universe average and still rising' };
+  if (score >= 50)           return { t: 'Weakening', c: 'var(--yellow)', tip: 'Above average but losing ground' };
+  if (d >= 0)                return { t: 'Improving', c: 'var(--accent)', tip: 'Below average but climbing' };
+  return                          { t: 'Lagging',   c: 'var(--red)',    tip: 'Below average and falling' };
+}
+function srSpark(arr) {
+  const pts = (arr || []).map((v, i) => [i, v]).filter(p => p[1] != null);
+  if (pts.length < 2) return '';
+  const W = 110, H = 26, n = arr.length - 1 || 1;
+  const xs = p => (p[0] / n) * W;
+  const ys = p => H - (p[1] / 100) * H;
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + xs(p).toFixed(1) + ' ' + ys(p).toFixed(1)).join(' ');
+  const up = pts[pts.length - 1][1] >= pts[0][1];
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="vertical-align:middle">
+    <line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="var(--border)" stroke-dasharray="2 3"/>
+    <path d="${d}" fill="none" stroke="${up ? 'var(--green)' : 'var(--red)'}" stroke-width="1.6"/></svg>`;
+}
+function srFmt(v, dec = 1, sign = false) {
+  if (v == null || isNaN(v)) return '—';
+  const s = Number(v).toFixed(dec);
+  return sign && v > 0 ? '+' + s : s;
+}
+function srColor(v) { return v == null ? 'var(--muted)' : v > 0 ? 'var(--green)' : v < 0 ? 'var(--red)' : 'var(--text)'; }
+
+function srSet(k, v) {
+  SR_STATE[k] = (k === 'minN') ? Number(v) : v;
+  if (k === 'level') SR_STATE.open = null;
+  renderSectors();
+}
+function srToggle(name) { SR_STATE.open = SR_STATE.open === name ? null : name; renderSectors(); }
+
+function srRows() {
+  const L = SECTOR_ROT.levels[SR_STATE.level] || {};
+  const T = SECTOR_ROT.dates.length;
+  const rows = [];
+  Object.entries(L).forEach(([name, v]) => {
+    const n = v.n[T - 1];
+    if (name === 'Unclassified' || n == null) return;
+    // previous-month ordering for rank change, computed below
+    rows.push({
+      name, n, score: v.score[T - 1],
+      d1w: srDelta(v.score, 5), d1m: srDelta(v.score, 20),
+      top10: v.top10[T - 1], pass: v.pass[T - 1], dpass: srDelta(v.pass, 20),
+      ret: v.ret1m[T - 1], retp: v.ret1m_pass[T - 1],
+      scoreAgo: v.score[Math.max(0, T - 21)], nAgo: v.n[Math.max(0, T - 21)],
+      series: v.score,
+    });
+  });
+  const elig = rows.filter(r => r.n >= SR_STATE.minN);
+  // rank now
+  [...elig].sort((a, b) => b.score - a.score).forEach((r, i) => r.rank = i + 1);
+  // rank ~1M ago (same eligibility set), for rank change
+  const ago = elig.filter(r => r.scoreAgo != null).sort((a, b) => b.scoreAgo - a.scoreAgo);
+  ago.forEach((r, i) => r.rankAgo = i + 1);
+  elig.forEach(r => r.drank = r.rankAgo != null ? r.rankAgo - r.rank : null);
+  const key = { score: r => -r.score, d1m: r => -(r.d1m ?? -999), d1w: r => -(r.d1w ?? -999),
+                pass: r => -(r.pass ?? 0), ret: r => -(r.ret ?? -999) }[SR_STATE.sort];
+  elig.sort((a, b) => key(a) - key(b));
+  return { elig, small: rows.filter(r => r.n < SR_STATE.minN).length };
+}
+
+function srMembers(groupName) {
+  if (!latestUniverse || !latestUniverse.length || !INDUSTRY_MAP) {
+    return '<div class="empty" style="padding:10px">Member list needs the full universe — still loading.</div>';
+  }
+  const ranked = latestUniverse.filter(r => r.rank_score != null).sort((a, b) => b.rank_score - a.rank_score);
+  const N = ranked.length;
+  const held = new Set((currentPortfolio || []).map(r => srNorm(r.ticker)));
+  const mem = [];
+  ranked.forEach((r, i) => {
+    const c = INDUSTRY_MAP[srNorm(r.ticker)];
+    if ((c ? c[SR_STATE.level] : null) === groupName) mem.push({ r, rank: i + 1, pct: N > 1 ? 100 * (N - 1 - i) / (N - 1) : 100, c });
+  });
+  if (!mem.length) return '<div class="empty" style="padding:10px">No members in the latest run.</div>';
+  let h = `<table style="font-size:12px;width:100%"><thead><tr><th>Univ. rank</th><th>Percentile</th><th>Ticker</th><th>Basic industry</th><th>Passing</th><th>% from 52W high</th></tr></thead><tbody>`;
+  mem.forEach(m => {
+    h += `<tr><td>${m.rank} / ${N}</td><td>${m.pct.toFixed(0)}</td>
+      <td class="ticker-cell">${srEsc(srNorm(m.r.ticker))}${held.has(srNorm(m.r.ticker)) ? ' <span title="In your portfolio" style="color:var(--accent)">●</span>' : ''}</td>
+      <td style="color:var(--muted)">${srEsc(m.c.basic)}</td>
+      <td>${m.r.passes_all ? '<span style="color:var(--green)">✓</span>' : ''}</td>
+      <td>${srFmt(m.r.pct_from_high, 1)}%</td></tr>`;
+  });
+  return h + '</tbody></table>';
+}
+
+function srHoldings(rowsByName) {
+  const pf = (currentPortfolio || []).filter(r => srNorm(r.ticker) !== 'GOLDBEES');
+  if (!pf.length || !INDUSTRY_MAP) return '';
+  const groups = {};
+  pf.forEach(r => {
+    const c = INDUSTRY_MAP[srNorm(r.ticker)];
+    const g = c ? c[SR_STATE.level] : 'Unclassified';
+    (groups[g] = groups[g] || []).push(srNorm(r.ticker));
+  });
+  const items = Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([g, ts]) => {
+    const row = rowsByName[g];
+    const ph = row ? srPhase(row.score, row.d1m) : null;
+    return `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;min-width:170px">
+      <div style="font-weight:600;font-size:13px">${srEsc(g)}</div>
+      <div style="font-size:11px;color:var(--muted);margin:2px 0 4px">${row ? `Rank #${row.rank} · score ${srFmt(row.score)} · <span style="color:${ph.c}">${ph.t}</span>` : 'Below minimum size / unranked'}</div>
+      <div style="font-size:12px">${ts.map(srEsc).join(', ')}</div></div>`;
+  }).join('');
+  return `<p class="section-title" style="margin-top:4px">Your holdings by ${SR_LEVEL_LABEL[SR_STATE.level].replace(/ \(\d+\)/, '').toLowerCase()} <span style="font-weight:400;color:var(--muted);font-size:12px">(${pf.length} stocks, gold excluded)</span></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px">${items}</div>`;
+}
+
+function renderSectors() {
+  const panel = document.getElementById('panel-sectors');
+  if (!panel) return;
+  if (!INDUSTRY_MAP) {
+    panel.innerHTML = '<div class="empty">Industry classification not built yet — run the “Industry Classification” workflow in GitHub Actions once.</div>';
+    return;
+  }
+  if (!SECTOR_ROT || !SECTOR_ROT.dates || !SECTOR_ROT.dates.length) {
+    panel.innerHTML = '<div class="empty">Sector rotation data not computed yet — it is built after the classification workflow and after every daily screen.</div>';
+    return;
+  }
+  const T = SECTOR_ROT.dates.length;
+  const { elig, small } = srRows();
+  const byName = {}; elig.forEach(r => byName[r.name] = r);
+  const nUn = (SECTOR_ROT.unclassified_latest || []).length;
+  const N = SECTOR_ROT.universe_size[T - 1];
+
+  const opt = (k, v, label) => `<option value="${v}" ${SR_STATE[k] == v ? 'selected' : ''}>${label}</option>`;
+  let h = `<div class="alert info" style="margin-bottom:14px;line-height:1.55">
+    <strong>Informational only</strong> — has no effect on ranking or rebalancing.
+    Each stock gets its percentile in the full universe (100 = rank 1). An industry's <strong>score</strong> is the average percentile of its stocks,
+    so the more of its stocks rank high, the higher the industry. 50 ≈ universe average.
+    Latest run <strong>${srEsc(SECTOR_ROT.dates[T - 1])}</strong> · ${N} ranked stocks · ${T} runs of history
+    ${nUn ? ` · <span style="color:var(--yellow)">${nUn} not yet classified</span>` : ''}
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;font-size:13px">
+    <label>Group by <select onchange="srSet('level',this.value)" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px">
+      ${opt('level','sector',SR_LEVEL_LABEL.sector)}${opt('level','industry',SR_LEVEL_LABEL.industry)}${opt('level','basic',SR_LEVEL_LABEL.basic)}</select></label>
+    <label>Min stocks <select onchange="srSet('minN',this.value)" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px">
+      ${[1,3,5,10].map(v => opt('minN', v, v)).join('')}</select></label>
+    <label>Sort by <select onchange="srSet('sort',this.value)" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px">
+      ${opt('sort','score','Score now')}${opt('sort','d1m','Change in 1M')}${opt('sort','d1w','Change in 1W')}${opt('sort','pass','# Passing')}${opt('sort','ret','1M return')}</select></label>
+    ${small ? `<span style="color:var(--muted)">${small} groups hidden (fewer than ${SR_STATE.minN} stocks)</span>` : ''}
+  </div>`;
+
+  // Movers strip
+  const withD = elig.filter(r => r.d1m != null);
+  if (withD.length >= 4) {
+    const up = withD.filter(r => r.d1m > 0).sort((a, b) => b.d1m - a.d1m).slice(0, 5);
+    const dn = withD.filter(r => r.d1m < 0).sort((a, b) => a.d1m - b.d1m).slice(0, 5);
+    const none = '<span style="font-size:12px;color:var(--muted)">None</span>';
+    const chip = r => `<span style="display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);font-size:12px">${srEsc(r.name)} <b style="color:${srColor(r.d1m)}">${srFmt(r.d1m, 1, true)}</b></span>`;
+    h += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+      <div><div style="font-size:12px;color:var(--muted);margin-bottom:4px">▲ Gaining strength (1M score change)</div>${up.map(chip).join('') || none}</div>
+      <div><div style="font-size:12px;color:var(--muted);margin-bottom:4px">▼ Losing strength (1M score change)</div>${dn.map(chip).join('') || none}</div></div>`;
+  }
+
+  h += srHoldings(byName);
+
+  h += `<div class="tbl-wrap"><table><thead><tr>
+    <th>#</th><th title="Change in rank vs ~1 month (20 runs) ago">Δ Rank</th><th>${SR_LEVEL_LABEL[SR_STATE.level].replace(/ \(\d+\)/, '')}</th><th>Stocks</th>
+    <th title="Average universe percentile of member stocks (100 = top)">Score</th><th title="Score over stored history">Trend</th>
+    <th>Δ 1W</th><th>Δ 1M</th><th title="Members in the top 10% of the full universe">Top 10%</th>
+    <th title="Members passing all filters (change vs 1M ago)">Passing</th>
+    <th title="Median 1M price change, all members">1M ret (all)</th><th title="Median 1M price change, passing members only">1M ret (passing)</th>
+    <th>Phase</th></tr></thead><tbody>`;
+  const held = new Set((currentPortfolio || []).map(r => srNorm(r.ticker)));
+  elig.forEach(r => {
+    const ph = srPhase(r.score, r.d1m);
+    const nHeld = INDUSTRY_MAP ? [...held].filter(t => (INDUSTRY_MAP[t] || {})[SR_STATE.level] === r.name).length : 0;
+    const jsName = r.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    h += `<tr style="cursor:pointer" onclick="srToggle('${srEsc(jsName)}')">
+      <td class="rank">${r.rank}</td>
+      <td style="color:${srColor(r.drank)}">${r.drank == null ? '—' : r.drank === 0 ? '·' : (r.drank > 0 ? '▲' : '▼') + Math.abs(r.drank)}</td>
+      <td style="font-weight:600">${srEsc(r.name)}${nHeld ? ` <span title="${nHeld} of your holdings" style="font-size:11px;color:var(--accent)">●${nHeld}</span>` : ''}</td>
+      <td>${r.n}</td>
+      <td><div style="display:flex;align-items:center;gap:6px"><div style="width:60px;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden"><div style="width:${Math.max(0, Math.min(100, r.score))}%;height:100%;background:var(--accent)"></div></div>${srFmt(r.score)}</div></td>
+      <td>${srSpark(r.series)}</td>
+      <td style="color:${srColor(r.d1w)}">${srFmt(r.d1w, 1, true)}</td>
+      <td style="color:${srColor(r.d1m)}">${srFmt(r.d1m, 1, true)}</td>
+      <td>${r.top10 ?? '—'}</td>
+      <td>${r.pass ?? '—'}${r.dpass ? ` <span style="font-size:11px;color:${srColor(r.dpass)}">(${srFmt(r.dpass, 0, true)})</span>` : ''}</td>
+      <td style="color:${srColor(r.ret)}">${r.ret == null ? '—' : srFmt(r.ret, 1, true) + '%'}</td>
+      <td style="color:${srColor(r.retp)}">${r.retp == null ? '—' : srFmt(r.retp, 1, true) + '%'}</td>
+      <td title="${ph.tip}" style="color:${ph.c};font-weight:600">${ph.t}</td></tr>`;
+    if (SR_STATE.open === r.name) {
+      h += `<tr><td colspan="13" style="background:var(--surface2);padding:8px 12px">${srMembers(r.name)}</td></tr>`;
+    }
+  });
+  h += '</tbody></table></div>';
+  if (T < 21) h += `<div style="font-size:12px;color:var(--muted);margin-top:8px">Only ${T} runs of history stored — 1M changes and returns fill in as more runs accumulate (they use ~20 runs).</div>`;
+  h += `<div style="font-size:12px;color:var(--muted);margin-top:8px">Click a row to see its stocks. Phase: Leading = score ≥ 50 and rising over 1M; Weakening = ≥ 50 but falling; Improving = &lt; 50 but rising; Lagging = &lt; 50 and falling. Classification: NSE Indices 4-tier.</div>`;
+  panel.innerHTML = h;
+}
+
 loadAll();
 
 // Hook switchTab to set date badge + auto-apply on screener open, load perf on first visit

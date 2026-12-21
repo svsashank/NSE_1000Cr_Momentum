@@ -1,0 +1,66 @@
+name: Industry Classification
+
+# One-time fetch of NSE's 4-tier industry classification, then a weekly
+# top-up that ONLY looks up tickers not already in industry_map.json.
+# When nothing new has entered the universe the script exits with zero
+# network calls. Informational only — the screener never reads this file.
+
+on:
+  schedule:
+    # Sunday 04:00 UTC — after the weekly universe refresh (02:00 UTC)
+    - cron: '0 4 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  classify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests supabase
+
+      - name: Fetch missing classifications
+        id: fetch
+        run: python fetch_industry.py
+
+      - name: Commit industry map
+        # always(): keep whatever was fetched even if the run was cut short
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          [ -f industry_map.json ] || exit 0
+          git add industry_map.json
+          git diff --staged --quiet && exit 0
+          git commit -m "Industry classification update"
+          git pull --rebase origin main
+          git push
+
+      # Rebuild the rotation view straight away so the tab doesn't have to
+      # wait for the next daily screen. Informational; never blocks.
+      - name: Rebuild sector rotation
+        if: always()
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          python sector_rotation.py
+          [ -f sector_rotation.json ] || exit 0
+          git add sector_rotation.json
+          git diff --staged --quiet && exit 0
+          git commit -m "Sector rotation update"
+          git pull --rebase origin main
+          git push
