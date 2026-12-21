@@ -14,9 +14,10 @@ Part A — why is each ticker in the no-data bucket?
                  last 200 sessions breaks SMA200 (min_periods=200, ffill limit=3)
   other        : none of the above (investigate)
 
-Part B — simulate the proposed fetch fix: re-fetch every all_nan / not_returned /
-gap / stale ticker individually (same production fetch_single_with_retry),
-splice the result in, re-run the screen, and diff top-15 / hold zone vs baseline.
+Part B — for "young" tickers, test the hypothesis that they are long-listed BSE
+companies newly admitted to NSE: fetch .BO history, stitch rows before the first
+NSE close (only where BSE and NSE closes agree, median deviation <= 1%), re-run
+the screen and diff top-15 / hold zone vs baseline.
 """
 import os, json, time
 from collections import Counter
@@ -28,7 +29,7 @@ os.environ.pop('SCREEN_PARAMS', None)
 import numpy as np
 import pandas as pd
 import screener as S
-from core.data_fetcher import fetch_ohlcv, fetch_single_with_retry
+from core.data_fetcher import fetch_ohlcv
 from core.nse_bhavcopy import patch_latest_with_bhavcopy
 from core.indicators import compute_indicators
 from core.screener_engine import run_screen
@@ -133,34 +134,74 @@ def main():
     for k, v in counts.most_common():
         print(f'   {k:<13}: {v}')
 
-    # ── Part B: simulate fix — individual re-fetch of fixable tickers ─────
-    refetch = [t for t, r in rows.items() if r['reason'] in ('all_nan', 'not_returned', 'gap', 'stale')]
-    print(f'\n🔁 Simulated fix: re-fetching {len(refetch)} tickers individually...')
+    # Write baseline now so a later failure can't lose it
+    with open(f'{OUT_DIR}/no_data_diag_tickers.json', 'w') as f:
+        json.dump({'baseline': rows}, f, indent=1, default=str)
+    first_dates = Counter(r.get('first_date') for r in rows.values() if r['reason'] == 'young')
+    print('\n── First NSE date of "young" tickers (top 15) ──')
+    for d_, n in first_dates.most_common(15):
+        print(f'   {d_}: {n}')
+
+    # ── Part B: simulate BSE back-fill for "young" tickers ────────────────
+    # Hypothesis: many "young" tickers are long-listed BSE companies newly
+    # admitted to NSE. Fetch their .BO history (batch, production function),
+    # keep only rows BEFORE the first NSE close, check price continuity at
+    # the junction, splice in, re-run the screen.
+    from core.data_fetcher import fetch_batch_with_retry
+    young = [t for t, r in rows.items() if r['reason'] == 'young']
+    bo = [t[:-3] + '.BO' for t in young if t.endswith('.NS')]
     end = (datetime.today().date() + timedelta(days=2))
     start = end - timedelta(days=S.LOOKBACK_DAYS)
-    got = {}
-    for i, t in enumerate(refetch):
-        d = fetch_single_with_retry(t, start.strftime('%Y-%m-%d'), end.strftime('%Y-%m-%d'), max_retries=2)
-        if d is not None and d['Close'][t].notna().any():
-            got[t] = d
-        time.sleep(0.3)
-        if (i + 1) % 50 == 0:
-            print(f'   {i+1}/{len(refetch)} attempted, {len(got)} returned data')
-    for t, r in rows.items():
-        if t in refetch:
-            r['refetch_returned_data'] = t in got
-
+    print(f'\n🔁 Fetching BSE history for {len(bo)} young tickers...')
+    parts = []
+    for i in range(0, len(bo), 50):
+        d = fetch_batch_with_retry(bo[i:i+50], start.strftime('%Y-%m-%d'), end.strftime('%Y-%m-%d'))
+        if d is not None:
+            parts.append(d)
+        time.sleep(1)
+    bse = pd.concat(parts, axis=1) if parts else None
+    if bse is not None:
+        bse = bse.loc[:, ~bse.columns.duplicated()].sort_index()
     raw2 = raw.copy()
-    if got:
-        fresh = pd.concat(got.values(), axis=1)
-        drop = [c for c in raw2.columns if c[1] in got]
-        raw2 = raw2.drop(columns=drop)
-        raw2 = pd.concat([raw2, fresh], axis=1).sort_index()
-        raw2 = raw2.loc[:, ~raw2.columns.duplicated()]
+    stitched = []
+    for t in young:
+        b = t[:-3] + '.BO'
+        r = rows[t]
+        if bse is None or b not in bse['Close'].columns:
+            r['bse'] = 'no_bse_data'; continue
+        bc = bse['Close'][b].dropna()
+        if bc.empty:
+            r['bse'] = 'no_bse_data'; continue
+        nse_first = pd.Timestamp(r['first_date'])
+        pre = bc[bc.index < nse_first]
+        r['bse_first_date'] = str(bc.index[0].date())
+        r['bse_sessions_before_nse'] = int(len(pre))
+        # Continuity: compare BSE vs NSE close on overlapping dates after NSE listing
+        nsc = raw['Close'][t].dropna()
+        ov = bc.index.intersection(nsc.index)
+        if len(ov):
+            dev = (bc[ov] / nsc[ov] - 1).abs()
+            r['bse_nse_median_dev_pct'] = round(float(dev.median()) * 100, 3)
+            r['bse_nse_max_dev_pct'] = round(float(dev.max()) * 100, 2)
+        if len(pre) == 0:
+            r['bse'] = 'no_pre_nse_history'; continue
+        if r.get('bse_nse_median_dev_pct') is None or r['bse_nse_median_dev_pct'] > 1.0:
+            r['bse'] = 'price_mismatch_not_stitched'; continue
+        for f in ['Open', 'High', 'Low', 'Close', 'Volume']:
+            if (f, b) in bse.columns and (f, t) in raw2.columns:
+                src = bse[(f, b)].reindex(raw2.index)
+                mask = (raw2.index < nse_first) & raw2[(f, t)].isna()
+                raw2.loc[mask, (f, t)] = src[mask]
+        r['bse'] = 'stitched'
+        stitched.append(t)
+    print(f'   stitched {len(stitched)} / {len(young)}; '
+          + str(Counter(rows[t].get('bse') for t in young)))
+    refetch, got = young, stitched
     raw2, _ = patch_latest_with_bhavcopy(raw2)
     ind2, res2 = pipeline(raw2, tickers, shares, surv_hard)
     top15b, all_passing_b, universe_b, hold_b, rej_b, sd_b, no_data_b = res2
     rows_after = classify(raw2, tickers, set(no_data_b), sd_b)
+    bse_counts = Counter(rows[t].get('bse') for t in young)
     counts_after = Counter(r['reason'] for r in rows_after.values())
 
     newly_valid = sorted(set(no_data) - set(no_data_b))
@@ -178,7 +219,8 @@ def main():
                      'not_returned_not_shown_in_gui': counts.get('not_returned', 0),
                      'reasons': dict(counts), 'rejections': rej,
                      'top15': tl(top15), 'hold_zone': tl(hold_zone), 'all_passing': len(all_passing)},
-        'after_simulated_fix': {'refetched': len(refetch), 'refetch_returned_data': len(got),
+        'after_bse_backfill': {'young_checked': len(refetch), 'stitched': len(got), 'bse_outcomes': dict(bse_counts),
+                               'first_nse_date_clusters': dict(first_dates.most_common(10)),
                                 'no_data_count': len(no_data_b), 'reasons': dict(counts_after),
                                 'rejections': rej_b, 'top15': tl(top15b), 'hold_zone': tl(hold_b),
                                 'all_passing': len(all_passing_b)},
