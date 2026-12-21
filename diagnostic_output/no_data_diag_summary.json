@@ -1,0 +1,180 @@
+{
+  "generated_utc": "2026-12-21T07:06:17",
+  "screen_date": "2026-12-21",
+  "screen_date_after": "2026-12-21",
+  "universe_size": 2658,
+  "baseline": {
+    "no_data_count_shown_in_gui": 409,
+    "not_returned_not_shown_in_gui": 0,
+    "reasons": {
+      "young": 408,
+      "stale": 1
+    },
+    "rejections": {
+      "no_data": 409,
+      "mcap": 902,
+      "adv": 412,
+      "volatility": 1,
+      "rsi": 558,
+      "sma": 0,
+      "high52w": 62,
+      "cmf": 48,
+      "surveillance": 31
+    },
+    "top15": [
+      "CUPID.NS",
+      "RATNAVEER.NS",
+      "GREAVESCOT.NS",
+      "SIGMAADV.NS",
+      "ICIL.NS",
+      "HMAAGRO.NS",
+      "GCSL.NS",
+      "SYNCOMF.NS",
+      "SBC.NS",
+      "STYLEBAAZA.NS",
+      "MENONBE.NS",
+      "WELSPUNLIV.NS",
+      "TFCILTD.NS",
+      "ATHERENERG.NS",
+      "LAURUSLABS.NS"
+    ],
+    "hold_zone": [
+      "CUPID.NS",
+      "RATNAVEER.NS",
+      "GREAVESCOT.NS",
+      "SIGMAADV.NS",
+      "ICIL.NS",
+      "HMAAGRO.NS",
+      "GCSL.NS",
+      "SYNCOMF.NS",
+      "SBC.NS",
+      "STYLEBAAZA.NS",
+      "MENONBE.NS",
+      "WELSPUNLIV.NS",
+      "TFCILTD.NS",
+      "ATHERENERG.NS",
+      "LAURUSLABS.NS",
+      "MACPOWER.NS",
+      "SETL.NS",
+      "SUDEEPPHRM.NS",
+      "SHREEJISPG.NS",
+      "DIVISLAB.NS",
+      "SSWL.NS",
+      "ARIS.NS",
+      "SANSERA.NS",
+      "PGIL.NS",
+      "SAILIFE.NS"
+    ],
+    "all_passing": 266
+  },
+  "after_bse_backfill": {
+    "young_checked": 408,
+    "stitched": 205,
+    "bse_outcomes": {
+      "stitched": 205,
+      "no_pre_nse_history": 109,
+      "price_mismatch_not_stitched": 92,
+      "no_bse_data": 2
+    },
+    "first_nse_date_clusters": {
+      "2026-08-18": 191,
+      "2026-12-18": 37,
+      "2026-08-19": 12,
+      "2026-08-10": 11,
+      "2026-04-22": 9,
+      "2026-04-15": 7,
+      "2026-09-17": 6,
+      "2026-04-23": 6,
+      "2026-04-13": 5,
+      "2026-04-02": 4
+    },
+    "no_data_count": 233,
+    "reasons": {
+      "young": 231,
+      "gap": 1,
+      "stale": 1
+    },
+    "rejections": {
+      "no_data": 233,
+      "mcap": 1023,
+      "adv": 454,
+      "volatility": 1,
+      "rsi": 566,
+      "sma": 0,
+      "high52w": 63,
+      "cmf": 48,
+      "surveillance": 32
+    },
+    "top15": [
+      "SHUKRAMED.NS",
+      "CUPID.NS",
+      "RATNAVEER.NS",
+      "GREAVESCOT.NS",
+      "SIGMAADV.NS",
+      "ICIL.NS",
+      "HMAAGRO.NS",
+      "GCSL.NS",
+      "SYNCOMF.NS",
+      "SBC.NS",
+      "STYLEBAAZA.NS",
+      "MENONBE.NS",
+      "FREDUN.NS",
+      "WELSPUNLIV.NS",
+      "TFCILTD.NS"
+    ],
+    "hold_zone": [
+      "SHUKRAMED.NS",
+      "CUPID.NS",
+      "RATNAVEER.NS",
+      "GREAVESCOT.NS",
+      "SIGMAADV.NS",
+      "ICIL.NS",
+      "HMAAGRO.NS",
+      "GCSL.NS",
+      "SYNCOMF.NS",
+      "SBC.NS",
+      "STYLEBAAZA.NS",
+      "MENONBE.NS",
+      "FREDUN.NS",
+      "WELSPUNLIV.NS",
+      "TFCILTD.NS",
+      "ATHERENERG.NS",
+      "LAURUSLABS.NS",
+      "MACPOWER.NS",
+      "SETL.NS",
+      "SUDEEPPHRM.NS",
+      "SHREEJISPG.NS",
+      "DIVISLAB.NS",
+      "SSWL.NS",
+      "ARIS.NS",
+      "SANSERA.NS"
+    ],
+    "all_passing": 270
+  },
+  "diff": {
+    "newly_valid_count": 176,
+    "newly_valid_passing_all_filters": [
+      "SHUKRAMED.NS",
+      "FREDUN.NS",
+      "MARSONS.NS",
+      "FERMENTA.NS"
+    ],
+    "top15_added": [
+      "SHUKRAMED.NS",
+      "FREDUN.NS"
+    ],
+    "top15_removed": [
+      "ATHERENERG.NS",
+      "LAURUSLABS.NS"
+    ],
+    "hold_zone_added": [
+      "SHUKRAMED.NS",
+      "FREDUN.NS"
+    ],
+    "hold_zone_removed": [
+      "PGIL.NS",
+      "SAILIFE.NS"
+    ]
+  },
+  "runtime_min": 5.5
+}
