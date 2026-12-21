@@ -60,6 +60,8 @@ def load_map():
 
 
 def save_map(tickers):
+    if not tickers:
+        return   # never write an empty map — downstream would treat it as 'classified'
     out = {
         '_comment': 'NSE Indices 4-tier classification (macro/sector/industry/basic). '
                     'Written by fetch_industry.py. Informational only — not used by ranking.',

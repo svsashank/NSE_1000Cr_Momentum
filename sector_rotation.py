@@ -142,6 +142,9 @@ def main():
     with open(MAP_FILE) as f:
         cmap = json.load(f).get('tickers', {})
     print(f'Industry map: {len(cmap)} tickers classified')
+    if not cmap:
+        print('industry_map.json is empty — nothing to group by. Skipping.')
+        return
 
     supabase = create_client(os.environ['SUPABASE_URL'], os.environ['SUPABASE_KEY'])
     runs = authoritative_runs(supabase, WINDOW)

@@ -1824,7 +1824,10 @@ async function loadIndustryData() {
   const bust = '?t=' + Math.floor(Date.now() / 600000);   // 10-min cache bucket
   try {
     const r = await fetch('industry_map.json' + bust);
-    if (r.ok) INDUSTRY_MAP = (await r.json()).tickers || null;
+    if (r.ok) {
+      const m = (await r.json()).tickers || {};
+      INDUSTRY_MAP = Object.keys(m).length ? m : null;   // empty map = not built yet
+    }
   } catch (e) { console.warn('industry_map.json not available', e); }
   try {
     const r = await fetch('sector_rotation.json' + bust);
