@@ -19,9 +19,9 @@ full universe:
   • Median 1-month price change of members (whole universe vs. passing-only),
     taken from stored run prices ~20 runs apart.
 
-Groups are computed at three NSE levels: sector (22), industry (59), basic
-industry (197). Tickers without a classification are counted as
-'Unclassified' and reported, never guessed.
+Groups are computed at Yahoo's two levels: sector (~11) and industry (~145).
+Tickers without a classification are counted as 'Unclassified' and reported,
+never guessed.
 """
 
 import json
@@ -36,7 +36,7 @@ OUT_FILE  = os.path.join(HERE, 'sector_rotation.json')
 
 WINDOW    = int(os.environ.get('SECTOR_ROTATION_WINDOW', '60'))   # authoritative runs
 RET_LAG   = 20      # runs ≈ 1 trading month
-LEVELS    = ('sector', 'industry', 'basic')
+LEVELS    = ('sector', 'industry')
 TOP_PCT   = 90.0    # "top 10% of universe"
 
 
@@ -119,7 +119,7 @@ def compute(runs_data, cmap):
         levels[level] = dict(sorted(g.items()))
 
     latest = runs_data[-1][1] if runs_data else {}
-    unclassified = sorted(s for s in latest if s not in cmap)
+    unclassified = sorted(s for s in latest if not (cmap.get(s) or {}).get('sector'))
     return {
         'generated_at': datetime.now(timezone.utc).isoformat(timespec='seconds'),
         'method': 'score = mean universe percentile (100 = rank 1) of member stocks',
@@ -168,7 +168,7 @@ def main():
         json.dump(out, f, separators=(',', ':'))
     n_un = len(out['unclassified_latest'])
     print(f'✅ sector_rotation.json → {len(out["dates"])} runs, '
-          f'{len(out["levels"]["sector"])} sectors, {len(out["levels"]["basic"])} basic industries; '
+          f'{len(out["levels"]["sector"])} sectors, {len(out["levels"]["industry"])} industries; '
           f'{n_un} unclassified tickers in latest run')
 
     # Eyeball log: top sectors today

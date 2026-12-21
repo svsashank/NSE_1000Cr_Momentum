@@ -1,50 +1,48 @@
 """
-fetch_industry.py — NSE official 4-tier industry classification per ticker.
+fetch_industry.py — sector / industry classification per ticker (Yahoo Finance).
 
-  Macro-Economic Sector (12) → Sector (22) → Industry (59) → Basic Industry (197)
+Why Yahoo: NSE's quote API returns HTTP 403 to scripts from GitHub Actions,
+from Claude's workspace and from a home connection alike (verified
+2026-12-21). Yahoo is reachable from GitHub through yfinance, which the
+screener already uses.
+
+Yahoo gives two levels: sector (~11) and industry (~145, e.g. "Gold",
+"Drug Manufacturers - Specialty & Generic", "Specialty Industrial Machinery").
 
 Classification is effectively static, so this is a ONE-TIME fetch plus an
-incremental top-up: on every run it only looks up tickers in nse_universe.json
-that are not yet in industry_map.json. If nothing is missing it exits without
-making a single network call.
+incremental top-up: each run only looks up tickers in nse_universe.json that
+are not yet in industry_map.json. If nothing is missing it exits without a
+single network call.
 
 Purely informational — nothing in the screener, ranking or rebalance reads it.
 
 Fail-loudly rules:
-  * Never invents or guesses a classification. A ticker that can't be fetched
-    is simply left out and listed in the log; the next run retries it.
-  * Progress is saved every 100 tickers, so a run that gets blocked midway
-    keeps what it already fetched.
-  * Exits non-zero if tickers were missing and NOT A SINGLE one could be
-    fetched (i.e. NSE is blocking us) so the workflow shows red.
+  * Never invents a classification. If Yahoo answers but has no sector for a
+    ticker (ETFs, some tiny companies) it is stored with empty fields and shows
+    as 'Unclassified' — recorded so we don't re-ask every week.
+  * A ticker whose lookup FAILS (network/rate limit) is not stored and is
+    retried next run.
+  * Progress is saved every 100 tickers, so a run cut short keeps its work.
+  * Exits non-zero if tickers were missing and not one could be fetched.
 """
 
 import json
 import os
 import sys
 import time
-import urllib.parse
 from datetime import datetime, timezone
 
-import requests
+import yfinance as yf
 
 HERE          = os.path.dirname(os.path.abspath(__file__))
 UNIVERSE_FILE = os.path.join(HERE, 'nse_universe.json')
 MAP_FILE      = os.path.join(HERE, 'industry_map.json')
 
-BASE   = 'https://www.nseindia.com'
-QUOTE  = BASE + '/api/quote-equity?symbol={sym}'
-HEADERS = {
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
-                  '(KHTML, like Gecko) Chrome/124 Safari/537.36',
-    'Accept': 'application/json, text/plain, */*',
-    'Accept-Language': 'en-US,en;q=0.9',
-    'Referer': BASE + '/get-quotes/equity',
-}
-SLEEP_S          = 0.35   # polite throttle between quotes
-REPRIME_EVERY    = 150    # refresh session cookies periodically
+SLEEP_S          = 0.3
 SAVE_EVERY       = 100
-MAX_CONSEC_FAILS = 40     # treat as blocked after this many failures in a row
+MAX_CONSEC_FAILS = 40
+RATE_LIMIT_WAIT  = 90     # seconds to back off on a rate-limit error
+TIME_BUDGET_S    = int(os.environ.get('INDUSTRY_TIME_BUDGET_S', str(100 * 60)))
 
 
 def sym(ticker):
@@ -55,16 +53,16 @@ def load_map():
     if not os.path.exists(MAP_FILE):
         return {}
     with open(MAP_FILE) as f:
-        data = json.load(f)
-    return data.get('tickers', {})
+        return json.load(f).get('tickers', {})
 
 
 def save_map(tickers):
     if not tickers:
-        return   # never write an empty map — downstream would treat it as 'classified'
+        return   # never write an empty map — downstream would treat it as built
     out = {
-        '_comment': 'NSE Indices 4-tier classification (macro/sector/industry/basic). '
-                    'Written by fetch_industry.py. Informational only — not used by ranking.',
+        '_comment': 'Sector/industry classification from Yahoo Finance. Written by '
+                    'fetch_industry.py. Informational only — not used by ranking.',
+        'source': 'yahoo',
         'updated_at': datetime.now(timezone.utc).isoformat(timespec='seconds'),
         'count': len(tickers),
         'tickers': dict(sorted(tickers.items())),
@@ -75,42 +73,22 @@ def save_map(tickers):
     os.replace(tmp, MAP_FILE)
 
 
-def new_session():
-    s = requests.Session()
-    s.headers.update(HEADERS)
-    # Landing pages set the cookies the API requires
-    for url in (BASE, BASE + '/get-quotes/equity?symbol=RELIANCE'):
-        try:
-            s.get(url, timeout=20)
-        except requests.RequestException as e:
-            print(f'   ⚠ cookie prime {url} failed: {e}')
-    return s
+def is_rate_limit(e):
+    s = f'{e.__class__.__name__} {e}'.lower()
+    return 'ratelimit' in s or 'rate limit' in s or 'too many requests' in s or '429' in s
 
 
-def fetch_one(s, symbol):
-    """Returns (record | None, reason)."""
-    url = QUOTE.format(sym=urllib.parse.quote(symbol, safe=''))
-    try:
-        r = s.get(url, timeout=20)
-    except requests.RequestException as e:
-        return None, f'network: {e.__class__.__name__}'
-    if r.status_code != 200:
-        return None, f'http {r.status_code}'
-    try:
-        j = r.json()
-    except ValueError:
-        return None, 'non-json response'
-    ii = j.get('industryInfo') or {}
+def fetch_one(symbol):
+    """Returns (record | None, reason). Record may have empty sector (Yahoo has none)."""
+    info = yf.Ticker(symbol + '.NS').info or {}
+    if not info or (len(info) <= 2 and 'trailingPegRatio' in info):
+        return None, 'empty info response'
     rec = {
-        'macro'   : (ii.get('macro') or '').strip(),
-        'sector'  : (ii.get('sector') or '').strip(),
-        'industry': (ii.get('industry') or '').strip(),
-        'basic'   : (ii.get('basicIndustry') or '').strip(),
-        'name'    : ((j.get('info') or {}).get('companyName') or '').strip(),
+        'sector'  : (info.get('sector') or '').strip(),
+        'industry': (info.get('industry') or '').strip(),
+        'name'    : (info.get('longName') or info.get('shortName') or '').strip(),
     }
-    if not rec['sector'] and not rec['basic']:
-        return None, 'no industryInfo in response'
-    return rec, 'ok'
+    return rec, 'ok' if rec['sector'] else 'no sector on Yahoo'
 
 
 def main():
@@ -118,46 +96,55 @@ def main():
         universe = [sym(t) for t in json.load(f)]
     have    = load_map()
     missing = [t for t in universe if t not in have]
-    print(f'Universe: {len(universe)} · already classified: {len(have)} · missing: {len(missing)}')
+    print(f'Universe: {len(universe)} · already looked up: {len(have)} · missing: {len(missing)}')
     if not missing:
         print('✅ Nothing new to classify — no network calls made.')
         return 0
 
-    s = new_session()
-    fetched, failed, consec = 0, {}, 0
+    t0 = time.time()
+    fetched, no_sector, failed, consec, why = 0, 0, {}, 0, ''
     for i, t in enumerate(missing, 1):
-        if i % REPRIME_EVERY == 0:
-            s = new_session()
-        rec, why = fetch_one(s, t)
-        if rec is None and why.startswith('http 40'):
-            # Cookie expiry is the usual cause — re-prime once and retry
-            s = new_session()
-            rec, why = fetch_one(s, t)
-        if rec:
+        if time.time() - t0 > TIME_BUDGET_S:
+            print(f'⏱ Time budget reached after {i - 1} lookups — saving; next run continues.')
+            break
+        rec = None
+        for attempt in range(2):
+            try:
+                rec, why = fetch_one(t)
+                break
+            except Exception as e:
+                why = f'{e.__class__.__name__}: {str(e)[:80]}'
+                if is_rate_limit(e) and attempt == 0:
+                    print(f'   ⏸ rate limited at {t} — waiting {RATE_LIMIT_WAIT}s')
+                    time.sleep(RATE_LIMIT_WAIT)
+                    continue
+                break
+        if rec is not None:
             have[t] = rec
             fetched += 1
+            no_sector += (not rec['sector'])
             consec = 0
         else:
             failed[t] = why
             consec += 1
         if i % SAVE_EVERY == 0:
             save_map(have)
-            print(f'   … {i}/{len(missing)} · fetched {fetched} · failed {len(failed)}')
+            print(f'   … {i}/{len(missing)} · fetched {fetched} (no sector: {no_sector}) · failed {len(failed)}')
         if consec >= MAX_CONSEC_FAILS:
-            print(f'❌ {consec} consecutive failures (last: {why}) — NSE appears to be blocking. Stopping.')
+            print(f'❌ {consec} consecutive failures (last: {why}) — Yahoo appears to be blocking. Stopping.')
             break
         time.sleep(SLEEP_S)
 
     save_map(have)
-    print(f'\nFetched {fetched} new · total classified {len(have)}/{len(universe)}')
+    classified = sum(1 for v in have.values() if v.get('sector'))
+    print(f'\nFetched {fetched} new ({no_sector} without a Yahoo sector) · '
+          f'classified {classified}/{len(universe)}')
     if failed:
-        print(f'⚠ {len(failed)} not classified this run (will retry next run):')
-        for t, why in list(failed.items())[:60]:
-            print(f'   {t:<14} {why}')
-        if len(failed) > 60:
-            print(f'   … and {len(failed) - 60} more')
+        print(f'⚠ {len(failed)} lookups failed this run (will retry next run):')
+        for t, w in list(failed.items())[:40]:
+            print(f'   {t:<14} {w}')
     if fetched == 0:
-        print('❌ No ticker could be classified — failing loudly.')
+        print('❌ No ticker could be looked up — failing loudly.')
         return 1
     return 0
 

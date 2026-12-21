@@ -1,6 +1,6 @@
 name: Industry Classification
 
-# One-time fetch of NSE's 4-tier industry classification, then a weekly
+# One-time fetch of Yahoo sector/industry classification, then a weekly
 # top-up that ONLY looks up tickers not already in industry_map.json.
 # When nothing new has entered the universe the script exits with zero
 # network calls. Informational only — the screener never reads this file.
@@ -17,7 +17,7 @@ permissions:
 jobs:
   classify:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
 
     steps:
       - name: Checkout repo
@@ -29,7 +29,7 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install requests supabase
+        run: pip install yfinance supabase
 
       - name: Fetch missing classifications
         id: fetch
