@@ -1,0 +1,33 @@
+name: Diagnostic - insufficient-data bucket (read-only)
+
+# Runs ONLY on the diag/no-data-bucket branch. No Supabase secrets are passed,
+# so it cannot write to the database. Results are committed back to this branch.
+on:
+  push:
+    branches: [diag/no-data-bucket]
+    paths: [diag_no_data.py, .github/workflows/diag_no_data.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install yfinance supabase pandas numpy requests
+      - name: Run diagnostic
+        run: python diag_no_data.py
+      - name: Commit results to diag branch
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add diagnostic_output/no_data_diag_* || true
+          git commit -m "diag: insufficient-data results" || echo "nothing to commit"
+          git push origin HEAD:diag/no-data-bucket
