@@ -278,6 +278,263 @@
     border-radius: 3px; background: linear-gradient(180deg, var(--accent), var(--accent2));
   }
 
+
+  /* ══════════════════════════════════════════════════════════════════════
+     Visual layer v3
+     Colour rule: green/red/blue/yellow mean buy/sell/hold/caution, nothing else.
+     ══════════════════════════════════════════════════════════════════════ */
+  :root {
+    --bg: #0e1116; --surface: #14181f; --surface2: #1c222b; --card: #14181f;
+    --border: #28303b; --muted: #95a0b0; --text: #e9edf2;
+    --accent: #6ea0ff; --accent2: #6ea0ff; --green: #45c98f; --red: #ff7474; --yellow: #f0c04c;
+  }
+  body { background: var(--bg); }
+  .header { background: var(--surface); box-shadow: none; backdrop-filter: none; padding: 10px 20px; }
+  .header h1 { background: none; -webkit-text-fill-color: var(--text); color: var(--text); font-weight: 650; }
+  .header h1::before { display: none; }
+  #headerOwner { background: var(--surface2) !important; border: 1px solid var(--border); font-weight: 600 !important; font-size: 13px !important; }
+  #runBtn, #runBtn:hover:not(:disabled) { background: var(--accent); color: #0b1220; box-shadow: none; transform: none; }
+  #runBtn .spinner { border-color: rgba(11,18,32,.3); border-top-color: #0b1220; }
+
+  /* Tabs: underline, not folder shapes */
+  .tabs { padding: 0 20px; gap: 4px; }
+  .tab, .tab.active { border: 0; border-radius: 0; background: none; padding: 12px 12px 10px; box-shadow: none; }
+  .tab.active { box-shadow: inset 0 -2px 0 var(--accent); font-weight: 600; }
+
+  /* Info strip reads as a caption */
+  .alert.info { background: var(--surface); border-color: var(--border); color: var(--muted); }
+  .alert.info strong { color: var(--text); }
+
+  /* Tables */
+  .tbl-wrap, .run-card { box-shadow: none; }
+  th { background: var(--surface); text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; }
+  td { border-top-color: rgba(255,255,255,.055); }
+  tr:nth-of-type(even) td { background: none; }
+  tr:hover td { background: rgba(255,255,255,.035); }
+  .ticker-cell { color: var(--text); }
+  td.rank::before { content: none; }
+  td.rank, #panel-top15 th:first-child, #panel-passing th:first-child, #panel-universe th:first-child { text-align: right; width: 44px; }
+  /* Right-align figures so digits line up */
+  #panel-top15 :is(th,td):nth-child(n+4), #panel-passing :is(th,td):nth-child(n+4),
+  #panel-universe :is(th,td):nth-child(n+3):nth-child(-n+11),
+  #panel-portfolio :is(th,td):nth-child(n+3),
+  #panel-delta :is(th,td):nth-child(n+3):nth-child(-n+5),
+  #panel-delta :is(th,td):nth-child(n+6):not(:nth-child(6):last-child) { text-align: right; }
+
+  .section-title { text-transform: none; letter-spacing: 0; font-size: 14px; color: var(--text); padding-left: 0; }
+  .section-title::before { display: none; }
+  .field-hint { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .perf-period-btn.active { background: var(--accent); border-color: var(--accent); color: #0b1220; }
+  .tab:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  @media (max-width: 640px) {
+    /* Header: three short rows that scroll away; tabs stay pinned */
+    .tabs { position: sticky; top: 0; z-index: 20; padding: 0 6px; }
+    .tab { padding: 13px 11px 11px; }
+    .panel { padding: 12px 10px; }
+    .alert { padding: 9px 12px; }
+    input, select { font-size: 16px !important; }   /* stops iOS zooming in on focus */
+
+    /* Ticker stays put while the figures scroll sideways */
+    .tbl-wrap { max-height: calc(100dvh - 70px) !important; }
+    th, td { padding: 11px 9px; }
+    .ticker-cell { font-size: 13px; }
+    td.ticker-cell { position: sticky; z-index: 1; background: var(--bg) !important; }
+    td.ticker-cell { left: 0; box-shadow: 1px 0 0 var(--border); }
+    :is(#panel-top15,#panel-passing,#panel-universe) th:nth-child(2), #portfolioTable th:first-child { left: 0; z-index: 3; box-shadow: 1px 0 0 var(--border); }
+    /* Pinned cells keep their row's tint */
+    tr[style*="245,180,0"] td.ticker-cell { background: #1e1b15 !important; }
+    tr[style*="62,207,142"] td.ticker-cell, #panel-delta tr[style*="62,207,142"] td:first-child { background: #111e1e !important; }
+    tr[style*="91,143,255"] td.ticker-cell, #panel-delta tr[style*="91,143,255"] td:first-child { background: #121722 !important; }
+    tr[style*="255,102,102"] td.ticker-cell, #panel-delta tr[style*="255,102,102"] td:first-child { background: #1c161b !important; }
+    td.ind-cell { max-width: 104px !important; }
+    #panel-delta .badge[onclick] { padding: 8px 12px; }   /* finger-sized */
+    #panel-delta > div:first-child { flex-wrap: wrap; }
+  }
+
+  /* ── Hierarchy: answer first, controls last ── */
+  .header { z-index: 30; }
+  .header h1 { font-size: 15px; }
+  .header h1 span { display: none; }
+  .header > a.btn-sm { background: none; border-color: transparent; box-shadow: none; color: var(--muted) !important; padding: 8px 6px; }
+  #runBox summary, .edit-holdings summary { list-style: none; cursor: pointer; display: inline-block; }
+  summary::-webkit-details-marker { display: none; }
+  summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #runBox:has(#runBtn:disabled) summary::after { content: ' · running'; color: var(--yellow); }
+  .runpop { position: absolute; right: 20px; top: calc(100% + 6px); width: 340px; padding: 14px; display: grid; gap: 10px;
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.5); }
+  .runpop #patInput { flex: 1; width: auto; min-width: 0; background: var(--bg); }
+  .runpop #runBtn { justify-content: center; }
+  .runpop .run-status { max-width: none; }
+
+  .tab.sep { margin-left: 17px; position: relative; overflow: visible; }
+  .tab.sep::before { content: ''; position: absolute; left: -9px; top: 13px; bottom: 11px; width: 1px; background: var(--border); }
+
+  :is(#panel-top15,#panel-passing,#panel-universe) > .alert.info { background: none; border: 0; padding: 0; margin-bottom: 12px !important; }
+
+  .stats { display: flex; flex-wrap: wrap; gap: 14px 40px; margin-bottom: 14px; }
+  .stat { display: flex; flex-direction: column; gap: 3px; font-variant-numeric: tabular-nums; }
+  .stat span, .stat i { font-size: 12px; color: var(--muted); font-style: normal; }
+  .stat b { font-size: 17px; font-weight: 600; line-height: 1.25; }
+  .stat.lead b { font-size: 24px; letter-spacing: -.02em; line-height: 1.05; }
+  .stat.lead { padding-right: 40px; border-right: 1px solid var(--border); }
+  .cap { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+
+  tr.grp td, tr.grp:hover td { background: var(--surface); font-weight: 600; font-size: 13px; text-align: left !important; padding: 9px 12px; }
+  tr.grp span { font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 6px; }
+
+  /* Supporting columns step back; ticker, price, value and P&L lead */
+  .c-top td:nth-child(n+5):nth-child(-n+9), .c-delta td:nth-child(n+3):nth-child(-n+6), .c-plan td:nth-child(3) { color: #b6bfcb; }
+  .c-delta td:nth-child(7), .c-plan td:nth-child(4), .c-top td:nth-child(4) { font-weight: 600; }
+  /* Filter grid: failures stand out, passes recede */
+  #panel-universe td > span[style="color:var(--green)"] { opacity: .35; }
+  @media (min-width: 641px) { .c-delta tr.grp span.hint { display: none; } }
+  .edit-holdings { margin-top: 16px; }
+  .edit-holdings .crud-row { margin-top: 12px; }
+  #portfolioTable .btn-sm.danger { background: none; border-color: transparent; box-shadow: none; padding: 5px 8px; }
+
+  @media (max-width: 640px) {
+    .header { position: relative; padding: 7px 12px; gap: 6px; flex-wrap: nowrap; }
+    .header h1 { flex: 1 1 0; min-width: 0; font-size: 0; }
+    .header h1::after { content: 'Momentum'; font-size: 15px; white-space: nowrap; }
+    #headerOwner { padding: 3px 8px !important; font-size: 12px !important; }
+    .header .btn-sm { padding: 8px; font-size: 12px; white-space: nowrap; }
+    .header > a.btn-sm { order: 0; padding: 8px 4px; }
+    #runBox { flex: none; }
+    .runpop { left: 10px; right: 10px; width: auto; }
+    #runBtn { flex: none; padding: 12px; }
+
+    .stats { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 12px 14px; }
+    .stat.lead { grid-column: 1 / -1; border: 0; padding: 0; }
+    .stat b { font-size: 15px; }
+
+    /* Short lists become rows you read without swiping sideways */
+    .tbl-wrap.cards { max-height: none !important; overflow: visible; border: 0; border-radius: 0; margin: 0 -10px; }
+    .cards thead { display: none; }
+    .cards table, .cards tbody { display: block; }
+    .cards tbody tr { display: grid; content-visibility: visible; column-gap: 6px; row-gap: 2px; padding: 11px 12px; border-top: 1px solid var(--border); align-items: baseline; }
+    .cards tbody tr td { display: block; padding: 0; border: 0; text-align: left !important; background: none !important; min-width: 0; position: static; box-shadow: none; width: auto; }
+    .cards td.nil { display: none !important; }
+    .cards td[data-l] { font-size: 12.5px; }
+    .cards td[data-l]::before { content: attr(data-l); display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+    .cards td[data-u]::after { content: attr(data-u); color: var(--muted); font-weight: 400; }
+    .cards .ticker-cell { font-size: 15px; overflow-wrap: anywhere; white-space: normal; }
+    .cards tbody tr.grp { padding: 9px 12px; background: var(--surface); position: sticky; top: 41px; z-index: 2; }
+
+    .c-top tbody tr { grid-template-columns: 22px repeat(5, 1fr); }
+    .c-top td:nth-child(1) { grid-area: 1/1; } .c-top td:nth-child(2) { grid-area: 1/2/2/5; }
+    .c-top td:nth-child(4) { grid-area: 1/5/2/7; text-align: right !important; font-size: 15px; }
+    .c-top td:nth-child(3) { grid-area: 2/2/3/5; max-width: none !important; }
+    .c-top td:nth-child(10) { grid-area: 2/5/3/7; text-align: right !important; font-size: 12px; }
+    .c-top td:nth-child(n+5):nth-child(-n+9) { grid-row: 3; margin-top: 6px; }
+    .c-top td:nth-child(5) { grid-column: 2; } .c-top td:nth-child(6) { grid-column: 3; } .c-top td:nth-child(7) { grid-column: 4; } .c-top td:nth-child(8) { grid-column: 5; } .c-top td:nth-child(9) { grid-column: 6; }
+
+    .c-delta tbody tr:not(.grp) { grid-template-columns: 66px repeat(3, 1fr); }
+    .c-delta tr:not(.grp) td:nth-child(1) { grid-area: 1/1/4/2; white-space: normal; align-self: start; }
+    .c-delta td:nth-child(2) { grid-area: 1/2/2/4; }
+    .c-delta td:nth-child(7) { grid-area: 1/4; text-align: right !important; font-size: 15px; }
+    .c-delta td:nth-child(5) { grid-area: 2/2/3/3; font-size: 12.5px; }
+    .c-delta td:nth-child(8) { grid-area: 2/3/3/5; text-align: right !important; font-size: 12.5px; }
+    .c-delta td:is(:nth-child(3),:nth-child(4),:nth-child(6)) { grid-row: 3; margin-top: 6px; }
+    .c-delta td:nth-child(3) { grid-column: 2; } .c-delta td:nth-child(6) { grid-column: 3; } .c-delta td:nth-child(4) { grid-column: 4; text-align: right !important; }
+
+    .c-plan tbody tr:not(.grp) { grid-template-columns: 58px 1fr auto; }
+    .c-plan tr:not(.grp) td:nth-child(1) { grid-area: 1/1/4/2; }
+    .c-plan td:nth-child(2) { grid-area: 1/2; }
+    .c-plan td:nth-child(4) { grid-area: 1/3; text-align: right !important; font-size: 15px; }
+    .c-plan td:nth-child(4)::after { content: ' shares'; font-weight: 400; font-size: 12px; color: var(--muted); }
+    .c-plan td:nth-child(3) { grid-area: 2/2; } .c-plan td:nth-child(3)::before { content: 'at '; color: var(--muted); }
+    .c-plan td:nth-child(5) { grid-area: 2/3; text-align: right !important; }
+    .c-plan td:nth-child(6) { grid-area: 3/2/4/4; white-space: normal !important; font-size: 12px; }
+
+    .actbar { position: sticky; bottom: 0; z-index: 5; margin: 0 -10px !important; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--border); }
+    .actbar button { white-space: nowrap; padding-left: 14px !important; padding-right: 14px !important; }
+    #portfolioTable td.ind-cell { max-width: 66px !important; }
+    #portfolioTable :is(th,td) { padding-left: 6px; padding-right: 6px; }
+  }
+  @media (max-width: 440px) { .header h1 { display: none; } #headerOwner { margin-right: auto; } }
+
+  /* ── Calmer: one accent per row, detail on demand ── */
+  span[title^="Latest prices from NSE"] { background: none !important; color: var(--green) !important; padding: 0 !important; font-weight: 500 !important; font-size: 12px !important; }
+  .c-plan tr[style] { background: none !important; }
+  #headerOwner { border-color: transparent !important; }
+
+  .u-lead p { font-size: 15px; line-height: 1.5; color: #b6bfcb; max-width: 70ch; margin-bottom: 14px; }
+  .u-lead p b { color: var(--text); font-weight: 600; }
+  .ladder { display: grid; gap: 2px; height: 26px; }
+  .ladder button { border: 0; padding: 0; min-width: 0; border-radius: 2px; cursor: pointer; background: #28303b; }
+  .ladder button.picked, .ladder-key i.picked { background: var(--green); }
+  .ladder button.line, .ladder-key i.line { background: #46618f; }
+  .ladder button:hover { opacity: .75; }
+  .ladder-key { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 7px; }
+  .ladder-key i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin: 0 5px 0 12px; background: #28303b; }
+
+  .u-chg { margin: 24px 0; min-height: 40px; }
+  .u-chg.busy { opacity: .5; }
+  .u-chead { font-size: 14px; font-weight: 600; margin-bottom: 12px; display: flex; gap: 8px; align-items: center; }
+  .u-chg select, .u-bar select, .u-bar input { background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; font-size: 13px; font-family: inherit; }
+  .u-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 40px; }
+  .u-cols h4 { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .u-cols h4 span { color: var(--muted); font-weight: 400; }
+  .u-cols .in h4 { color: var(--green); } .u-cols .out h4 { color: var(--red); }
+  .u-cols ul { list-style: none; }
+  .u-cols li { display: grid; grid-template-columns: 130px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.055); font-size: 13px; line-height: 1.4; cursor: pointer; }
+  .u-cols li b { font-weight: 600; } .u-cols li span, .u-note { color: var(--muted); font-size: 13px; }
+
+  .u-bar { display: flex; gap: 10px 14px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .u-bar input { width: 180px; }
+  .seg { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .seg button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+  .seg button span { opacity: .7; font-size: 12px; }
+  .seg button.on { background: var(--surface2); color: var(--text); }
+
+  #uBody tr { cursor: pointer; } #uBody tr[hidden] { display: none !important; }
+  #panel-universe .c-uni :is(th,td):nth-child(3) { text-align: left; }
+  #panel-universe .c-uni :is(th,td):nth-child(12) { text-align: right; }
+  .c-uni td { color: #b6bfcb; }
+  .c-uni tr.picked .ticker-cell { color: var(--green); }
+  .c-uni tr:is(.block,.near) .ticker-cell { color: #b6bfcb; font-weight: 500; }
+  .c-uni tr.line .ticker-cell { color: var(--text); }
+  .c-uni .why { color: var(--muted); max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+  .c-uni tr.picked .why { color: var(--green); } .c-uni tr.line .why { color: #8fb0ea; } .c-uni tr.near .why { color: var(--yellow); }
+  .c-uni td.bad { color: var(--red); }
+  .u-warn { color: var(--yellow); font-size: 11px; opacity: .8; }
+  tr.det td, tr.det:hover td { background: var(--surface) !important; white-space: normal; padding: 14px; text-align: left !important; }
+  .chk { display: grid; grid-template-columns: repeat(8, auto); gap: 12px 18px; justify-content: start; }
+  .chk span, .chk i { display: block; font-size: 12px; color: var(--muted); font-style: normal; }
+  .chk b { font-weight: 600; color: var(--text); font-size: 13px; } .chk .no span, .chk .no b { color: var(--red); }
+  tr.det p { font-size: 12px; color: var(--muted); margin-top: 12px; }
+  .u-nodata { margin-top: 20px; font-size: 13px; color: var(--muted); } .u-nodata summary { cursor: pointer; padding: 6px 0; } .u-nodata p { line-height: 1.7; margin-top: 6px; }
+
+  @media (max-width: 640px) {
+    /* Two quiet lines per stock; tap a row for the rest */
+    .c-plan tr[style] td, #panel-delta .c-plan tr[style] td:first-child, .c-plan tr[style] td.ticker-cell { background: none !important; }
+    .c-top tbody tr:not(.open) td:nth-child(n+5):nth-child(-n+9) { display: none; }
+    .c-delta tbody tr:not(.open) td:is(:nth-child(4),:nth-child(6)) { display: none; }
+    .c-delta tbody tr:not(.grp) { row-gap: 3px; }
+    .c-delta tr:not(.open) td:nth-child(3) { display: none; }
+    .c-delta tr:not(.open):has(td:nth-child(5).nil) td:nth-child(3) { display: block; grid-area: 2/2; margin: 0; }
+    .c-delta tr:not(.open) td:nth-child(3)::before { content: 'at '; display: inline; font-size: 12.5px; }
+    .cards tbody tr { border-top-color: rgba(255,255,255,.07); }
+
+    .u-lead p { font-size: 14px; } .ladder { gap: 1px; height: 30px; }
+    .u-cols { grid-template-columns: 1fr; gap: 18px; }
+    .u-cols li { grid-template-columns: 108px 1fr; gap: 10px; }
+    .u-bar input { flex: 1; min-width: 0; width: auto; } .u-bar .seg { order: 3; flex-basis: 100%; }
+    .u-bar select, .u-chg select { font-size: 16px; max-width: 170px; }
+    .cards tbody#uBody tr { content-visibility: auto; contain-intrinsic-size: auto 62px; }
+    .c-uni tbody tr:not(.det) { grid-template-columns: 34px 1fr auto; row-gap: 3px; }
+    .c-uni tr:not(.det) td { display: none; }
+    .c-uni tr:not(.det) td:nth-child(1) { display: block; grid-area: 1/1; text-align: left !important; }
+    .c-uni tr:not(.det) td:nth-child(2) { display: block; grid-area: 1/2; }
+    .c-uni tr:not(.det) td:nth-child(4) { display: block; grid-area: 1/3; text-align: right !important; font-size: 12.5px; }
+    .c-uni tr:not(.det) td:nth-child(3) { display: block; grid-area: 2/2; font-size: 12.5px; white-space: normal; max-width: none; }
+    .c-uni tr:not(.det) td:nth-child(5) { display: block; grid-area: 2/3; text-align: right !important; font-size: 12.5px; }
+    .cards tbody tr.det { display: block; padding: 0; border: 0; }
+    .cards tbody tr.det td { padding: 12px 12px 14px 46px; }
+    .chk { grid-template-columns: 1fr 1fr 1fr; gap: 12px 10px; }
+  }
+
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -368,9 +625,12 @@ const GITHUB_REPO  = 'NSE_1000Cr_Momentum';
 <div class="header">
   <h1>NSE Momentum Screener <span>· Full Universe</span></h1>
   <span id="headerOwner" style="display:none;padding:4px 14px;border-radius:999px;background:var(--accent,#2563eb);color:#fff;font-weight:700;font-size:14px;letter-spacing:.3px;white-space:nowrap"></span>
-  <a href="backtest.html" class="btn-sm" style="text-decoration:none;color:var(--text)">📊 Backtest</a>
-  <a href="help.html" target="_blank" class="btn-sm" style="text-decoration:none;color:var(--text)" title="Open user guide in new tab">❓ Help</a>
+  <a href="backtest.html" class="btn-sm" style="text-decoration:none;color:var(--text)">Backtest</a>
+  <a href="help.html" target="_blank" class="btn-sm" style="text-decoration:none;color:var(--text)" title="Open user guide in new tab">Help</a>
 
+  <details id="runBox">
+  <summary class="btn-sm">Run screen</summary>
+  <div class="runpop">
   <!-- PAT input (session-only, never stored) -->
   <div id="patWrap">
     <input type="password" id="patInput" placeholder="GitHub PAT (repo scope)" autocomplete="off">
@@ -382,18 +642,21 @@ const GITHUB_REPO  = 'NSE_1000Cr_Momentum';
     <span id="runBtnLabel">▶ Run Screen</span>
   </button>
   <div class="run-status" id="runStatus">Paste your GitHub PAT to enable.</div>
+  </div>
+  </details>
 </div>
 
 <div class="tabs">
+  <!-- Top 15 must stay first: startPolling() returns to document.querySelector('.tab') -->
   <div class="tab active" onclick="switchTab('top15',this)" id="tab-top15">Top N</div>
-  <div class="tab" onclick="switchTab('passing',this)">All Passing</div>
-  <div class="tab" onclick="switchTab('universe',this)">Full Universe</div>
+  <div class="tab" onclick="switchTab('delta',this)">Rebalance</div>
   <div class="tab" onclick="switchTab('portfolio',this)">Portfolio</div>
-  <div class="tab" onclick="switchTab('params',this)">⚙ Parameters</div>
-  <div class="tab" onclick="switchTab('delta',this)">Rebalance Delta</div>
+  <div class="tab sep" onclick="switchTab('passing',this)">All Passing</div>
+  <div class="tab" onclick="switchTab('universe',this)">Full Universe</div>
+  <div class="tab" onclick="switchTab('sectors',this)">Sector Rotation</div>
+  <div class="tab sep" onclick="switchTab('performance',this)">Performance</div>
   <div class="tab" onclick="switchTab('history',this)">Run History</div>
-  <div class="tab" onclick="switchTab('performance',this)">📈 Performance</div>
-  <div class="tab" onclick="switchTab('sectors',this)">🔄 Sector Rotation</div>
+  <div class="tab" onclick="switchTab('params',this)">Parameters</div>
 </div>
 
 <div id="panel-top15"    class="panel active"><div class="empty">Run a screen or wait for data to load…</div></div>
@@ -401,6 +664,9 @@ const GITHUB_REPO  = 'NSE_1000Cr_Momentum';
 <div id="panel-universe" class="panel"><div class="empty">Run a screen to see the full ranked universe.</div></div>
 <div id="panel-portfolio" class="panel">
   <p class="section-title">Current Holdings <span id="ownerBadge" style="font-weight:600;opacity:.7;font-size:.85em"></span></p>
+  <div id="portfolioTable"><div class="empty">Loading portfolio…</div></div>
+  <details class="edit-holdings">
+  <summary class="btn-sm">Add or import holdings</summary>
   <div class="crud-row">
     <input id="addTicker" placeholder="Ticker (e.g. AAPL)">
     <input id="addShares" placeholder="Shares" type="number">
@@ -409,7 +675,7 @@ const GITHUB_REPO  = 'NSE_1000Cr_Momentum';
     <button class="btn-sm" onclick="document.getElementById('csvImportInput').click()" title="Import from broker CSV export">📥 Import CSV</button>
     <input type="file" id="csvImportInput" accept=".csv" style="display:none" onchange="importPortfolioCSV(this)">
   </div>
-  <div id="portfolioTable"><div class="empty">Loading portfolio…</div></div>
+  </details>
 </div>
 <div id="panel-delta"   class="panel"><div class="empty">Run a screen to see rebalance delta.</div></div>
 <div id="panel-history" class="panel"><div class="empty">Loading run history…</div></div>
@@ -556,6 +822,7 @@ function switchTab(id, el) {
   el.classList.add('active');
   document.getElementById(`panel-${id}`).classList.add('active');
   if (id === 'sectors') renderSectors();
+  if (id === 'universe') loadUniverseChanges();
 }
 
 // ── PAT toggle ────────────────────────────────────────────────────────────────
@@ -662,6 +929,9 @@ function setRunStatus(msg, cls) {
   const el = document.getElementById('runStatus');
   el.textContent = msg;
   el.className = 'run-status' + (cls ? ` ${cls}` : '');
+  // Run controls live in a drop-down: open it for a start, an error or a finish.
+  const box = document.getElementById('runBox');
+  if (box && !box.open && (cls || msg.startsWith('Triggering'))) { box.open = true; window.scrollTo(0, 0); }
 }
 
 // ── Load all data ─────────────────────────────────────────────────────────────
@@ -700,6 +970,7 @@ async function loadLatestScreen() {
     latestHoldZone = run.hold_zone   || [];
 
     window._latestFilters = run.filters || {};
+    window._latestRun = { id: run.id, date: run.run_date };
     renderTop15(run.run_date, run.filters);
     renderPassing(run.run_date);
 
@@ -750,7 +1021,8 @@ async function loadLatestScreen() {
 
 function fmtNum(v, dec=2) {
   if (v == null) return '—';
-  return Number(v).toFixed(dec);
+  // Same rounding as before; adds Indian digit grouping (3,59,096)
+  return Number(v).toFixed(dec).replace(/^(-?)(\d+)(\d{3})(?=\.|$)/, (_, sg, a, b) => sg + a.replace(/\B(?=(\d{2})+$)/g, ',') + ',' + b);
 }
 
 // ── Price source (NSE bhavcopy) status helpers ───────────────────────────────
@@ -790,11 +1062,9 @@ function renderTop15(runDate, filters) {
     return;
   }
   let html = `<div class="alert info" style="margin-bottom:16px">
-    Screen date: <strong>${runDate}</strong> &nbsp;·&nbsp;
-    Universe: ${filters?.universe || 'nse_full'} &nbsp;·&nbsp;
-    Top ${n} of ${latestPassing.length} passing${priceSourceBadge(filters)}
+    <strong>${uDate(runDate)}</strong> &nbsp;·&nbsp; Top ${n} of ${latestPassing.length} passing${priceSourceBadge(filters)}
   </div>
-  <div class="tbl-wrap"><table>
+  <div class="tbl-wrap cards"><table class="c-top">
   <thead><tr>
     <th>#</th><th>Ticker</th><th>Industry</th><th>Price</th><th>Rank Score</th>
     <th>RSI</th><th>Vol %</th><th>ADV ₹Cr</th><th>CMF</th><th>% from 52W High</th>
@@ -807,17 +1077,17 @@ function renderTop15(runDate, filters) {
     const nmBadge  = isNM
       ? `<span title="Near-miss: ${nmFilter} within 10% of threshold" style="margin-left:6px;padding:1px 6px;border-radius:10px;font-size:10px;font-weight:700;background:rgba(245,180,0,.2);color:#f5b800;">~${nmFilter}</span>`
       : '';
-    html += `<tr style="${rowStyle}">
+    html += `<tr style="${rowStyle}" onclick="this.classList.toggle('open')">
       <td class="rank">${r.index ?? i+1}</td>
-      <td class="ticker-cell">${r.ticker}${nmBadge}</td>
+      <td class="ticker-cell">${dispT(r.ticker)}${nmBadge}</td>
       ${indCell(r.ticker)}
       <td>₹${fmtNum(r.price)}</td>
-      <td>${fmtNum(r.rank_score, 4)}</td>
-      <td>${fmtNum(r.rsi, 1)}</td>
-      <td>${fmtNum(r.volatility_pct, 1)}%</td>
-      <td>${fmtNum(r.adv_m, 1)}</td>
-      <td>${fmtNum(r.cmf, 3)}</td>
-      <td>${fmtNum(r.pct_from_high, 1)}%</td>
+      <td data-l="Score">${fmtNum(r.rank_score, 4)}</td>
+      <td data-l="RSI">${fmtNum(r.rsi, 1)}</td>
+      <td data-l="Vol">${fmtNum(r.volatility_pct, 1)}%</td>
+      <td data-l="ADV ₹Cr">${fmtNum(r.adv_m, 1)}</td>
+      <td data-l="CMF">${fmtNum(r.cmf, 3)}</td>
+      <td data-u=" from high">${fmtNum(r.pct_from_high, 1)}%</td>
     </tr>`;
   });
   html += '</tbody></table></div>';
@@ -847,7 +1117,7 @@ function renderPassing(runDate) {
       : '';
     html += `<tr>
       <td class="rank">${r.index ?? i+1}</td>
-      <td class="ticker-cell">${r.ticker}${nearMissBadge}</td>
+      <td class="ticker-cell">${dispT(r.ticker)}${nearMissBadge}</td>
       ${indCell(r.ticker)}
       <td>₹${fmtNum(r.price)}</td>
       <td>${fmtNum(r.rank_score, 4)}</td>
@@ -862,135 +1132,245 @@ function renderPassing(runDate) {
   document.getElementById('panel-passing').innerHTML = html;
 }
 
+// ── Full Universe: how the algorithm picked, and why each stock is in or out ──
+// Display only. Picks, order and pass/fail flags all come from the stored run;
+// nothing here decides eligibility or feeds the rebalance.
+const dispT = t => String(t || '').replace(/\.NS$/i, '');
+const uNorm = t => String(t || '').replace(/\.(NS|BO)$/i, '').toUpperCase();
+const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
+const uDate = d => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+let UNI = { rows: [], show: 'all', why: '', q: '' };
+let uniDates = null, uniPrev = {};   // earlier runs, fetched only when this tab is opened
+
+// Value shown with enough decimals that it never looks equal to the limit it missed
+function uNum(v, dec, lim) {
+  if (v == null) return '—';
+  while (lim != null && dec < 4 && Number(v) !== Number(lim) && Number(Number(v).toFixed(dec)) === Number(lim)) dec++;
+  return fmtNum(v, dec);
+}
+// The 8 filters: stored pass flag, stored value, and the limit used by that run
+function uChecks(r, f) {
+  f = f || {};
+  const pct = v => v == null ? null : +(v * 100).toFixed(4);
+  const L = { mcap: f.min_mcap_inr_cr, adv: f.min_adv_inr_cr, vol: pct(f.max_vol), rsi: f.rsi_threshold,
+              high: f.max_from_high == null ? null : -pct(f.max_from_high), cmf: f.cmf_threshold };
+  const gap = r.sma21 ? (r.price / r.sma21 - 1) * 100 : null;
+  const need = (v, s) => v == null ? '' : s;
+  return [
+    { k: 'mcap', l: 'MCap', v: `₹${uNum(r.mcap_m, 0, L.mcap)} Cr`, need: need(L.mcap, `needs ₹${fmtNum(L.mcap, 0)} Cr`) },
+    { k: 'adv',  l: 'ADV',  v: `₹${uNum(r.adv_m, 1, L.adv)} Cr`,  need: need(L.adv, `needs ₹${L.adv} Cr`) },
+    { k: 'vol',  l: 'Vol',  v: `${uNum(r.volatility_pct, 1, L.vol)}%`, need: need(L.vol, `max ${L.vol}%`) },
+    { k: 'rsi',  l: 'RSI',  v: uNum(r.rsi, 1, L.rsi), need: need(L.rsi, `needs ${L.rsi}`) },
+    { k: 'sma',  l: 'SMA21', v: gap == null ? '—' : `${Math.abs(gap).toFixed(1)}% ${gap < 0 ? 'below' : 'above'}`, need: r.p_sma === false ? 'too far below' : '' },
+    { k: 'high', l: '52W high', v: `${uNum(r.pct_from_high, 1, L.high)}%`, need: need(L.high, `limit ${L.high}%`) },
+    { k: 'cmf',  l: 'CMF',  v: uNum(r.cmf, 3, L.cmf), need: need(L.cmf, `needs ${L.cmf}`) },
+    { k: 'surv', l: 'Surveillance', v: r.p_surv ? 'clear' : 'BZ series', need: r.p_surv ? '' : 'hard block' },
+  ].map(c => ({ ...c, ok: !!r['p_' + c.k] }));
+}
+const uFail = (r, f) => uChecks(r, f).filter(c => !c.ok);
+const uWhy  = c => c.k === 'surv' ? 'under BZ surveillance' : c.k === 'sma' ? `${c.v} SMA21` : `${c.l} ${c.v}${c.need ? `, ${c.need}` : ''}`;
+
+// run = {rank, line, top} lookups for one stored run
+function uIndex(uni, passing, top) {
+  const rank = {}, row = {}, line = {}, inTop = new Set(top.map(r => uNorm(r.ticker)));
+  uni.forEach((r, i) => { rank[uNorm(r.ticker)] = i + 1; row[uNorm(r.ticker)] = r; });
+  passing.forEach((r, i) => { line[uNorm(r.ticker)] = i + 1; });
+  return { rank, row, line, inTop };
+}
+const uSort = a => [...a].sort((x, y) => (y.rank_score ?? -Infinity) - (x.rank_score ?? -Infinity));
+
+function uStatus(t, ix, f) {
+  const r = ix.row[t], fails = uFail(r, f);
+  if (ix.inTop.has(t)) return { c: 'picked', s: fails.length ? `Picked · near miss on ${fails[0].l}` : 'Picked' };
+  if (ix.line[t]) return { c: 'line', s: `${ord(ix.line[t])} in line${fails.length ? ` · near miss on ${fails[0].l}` : ''}` };
+  if (r.is_near_miss && fails.length) return { c: 'near', s: `Near miss on ${fails[0].l}, ranked below 50` };
+  if (fails.length === 1) return { c: 'block', s: uWhy(fails[0]) };
+  return { c: 'block', s: fails.map(c => c.l).join(' · ') || 'Not eligible' };
+}
+
 function renderUniverse(runDate, filters) {
-  const norm = t => t.replace(/\.(NS|BO)$/i, '').toUpperCase();
   const panel = document.getElementById('panel-universe');
   if (!latestUniverse.length) {
-    // Fallback: if old run (no all_universe yet), show a helpful message
     panel.innerHTML = '<div class="empty">Full universe data not available — run a new screen to populate this tab.</div>';
     return;
   }
-  const topN = filters?.portfolio_size || 15;
-  const topSet = new Set(latestTop15.map(r => r.ticker));
-  const passingSet = new Set(latestPassing.map(r => r.ticker));
+  const f = filters || {}, sorted = uSort(latestUniverse);
+  const ix = uIndex(sorted, latestPassing, latestTop15);
+  const warn = new Set((f.surveillance_warning_tickers || []).map(uNorm));
+  UNI = { rows: sorted, ix, f, show: 'all', why: '', q: '' };
 
-  // Sort by rank_score desc (already sorted from backend, but defensive)
-  const sorted = [...latestUniverse].sort((a, b) => (b.rank_score ?? -Infinity) - (a.rank_score ?? -Infinity));
+  // ── How the places were filled ──
+  const picked = latestTop15.map(r => ix.rank[uNorm(r.ticker)]).filter(Boolean);
+  const deepest = Math.max(0, ...picked);
+  const skipped = sorted.slice(0, deepest).filter(r => !ix.inTop.has(uNorm(r.ticker)));
+  const tally = {};
+  skipped.forEach(r => uFail(r, f).forEach(c => { tally[c.l] = (tally[c.l] || 0) + 1; }));
+  const reasons = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${k} ${n}`).join(', ');
+  const span = Math.max(50, Math.ceil(deepest / 10) * 10);
+  const ladder = sorted.slice(0, span).map((r, i) => {
+    const t = uNorm(r.ticker), st = uStatus(t, ix, f);
+    return `<button class="${st.c}" onclick="uOpen(${i})" title="#${i + 1} ${srEsc(dispT(r.ticker))} — ${srEsc(st.s)}" aria-label="#${i + 1} ${srEsc(dispT(r.ticker))}, ${srEsc(st.s)}"></button>`;
+  }).join('');
 
-  const filterCols = ['p_mcap','p_adv','p_vol','p_rsi','p_sma','p_high','p_cmf','p_surv'];
-  const filterLabels = ['MCap','ADV','Vol','RSI','SMA','52W High','CMF','Surv'];
-
-  const tick = '<span style="color:var(--green)">✓</span>';
-  const cross = '<span style="color:var(--red)">✗</span>';
-
-  let html = `<div class="alert info" style="margin-bottom:16px">
-    ${sorted.length} stocks with valid data on ${runDate} &nbsp;·&nbsp;
-    <strong>${latestPassing.length}</strong> passed all filters &nbsp;·&nbsp;
-    Top <strong>${topN}</strong> highlighted
+  let html = `<div class="u-lead">
+    <p><b>${latestTop15.length} places filled by rank ${deepest}.</b> ${skipped.length} higher-ranked stock${skipped.length === 1 ? ' was' : 's were'} skipped${reasons ? ` — most often for ${reasons}` : ''}.</p>
+    <div class="ladder" style="grid-template-columns:repeat(${span},1fr)">${ladder}</div>
+    <div class="ladder-key"><span>Rank 1</span><span><i class="picked"></i>picked <i class="line"></i>passes, in line <i class="block"></i>filtered out</span><span>${span}</span></div>
   </div>
-  <div class="tbl-wrap"><table>
-  <thead><tr>
-    <th>#</th><th>Ticker</th><th>Price</th><th>Rank Score</th>
-    <th title="Net ranks climbed (or fallen) over the observed window, e.g. '▲ +9 (13d)' = climbed 9 places in 13 trading days. Independent of Rank Score; ordering is unchanged. Hover a cell for the daily rate and consistency.">Velocity</th>
-    <th>RSI</th><th>Vol %</th><th>ADV ₹Cr</th><th>CMF</th><th>MCap ₹Cr</th><th>% from 52W High</th>
-    ${filterLabels.map(l => `<th>${l}</th>`).join('')}
-  </tr></thead><tbody>`;
+  <section class="u-chg" id="uChanges"><div class="u-note">Open this tab to load earlier runs.</div></section>`;
 
+  const n = c => sorted.filter(r => uStatus(uNorm(r.ticker), ix, f).c === c).length;
+  const chip = (k, l, c) => `<button class="${k === 'all' ? 'on' : ''}" data-k="${k}" onclick="uShow('${k}')">${l} <span>${fmtNum(c, 0)}</span></button>`;
+  const labels = uChecks(sorted[0], f);
+  html += `<div class="u-bar">
+    <input type="search" id="uSearch" placeholder="Find a stock" oninput="uFind(this.value)" autocomplete="off">
+    <div class="seg">${chip('all', 'All', sorted.length)}${chip('picked', 'Picked', n('picked'))}${chip('line', 'In line', n('line'))}${chip('near', 'Near miss', n('near'))}${chip('block', 'Filtered out', n('block'))}</div>
+    <select id="uWhy" onchange="uReason(this.value)" aria-label="Failed on"><option value="">Failed on: any</option>${labels.map((c, i) => `<option value="${c.k}">${c.l} (${fmtNum(sorted.filter(r => !r['p_' + c.k]).length, 0)})</option>`).join('')}</select>
+  </div>
+  <div class="tbl-wrap cards"><table class="c-uni"><thead><tr>
+    <th>#</th><th>Ticker</th><th>Why</th><th title="Net ranks climbed or fallen over the recent window. Open a row for the detail. Does not affect the order.">Move</th>
+    <th>Price</th><th>Rank Score</th><th>RSI</th><th>Vol %</th><th>ADV ₹Cr</th><th>CMF</th><th>MCap ₹Cr</th><th>From high</th>
+  </tr></thead><tbody id="uBody">`;
+
+  const bad = (r, k) => r['p_' + k] ? '' : ' class="bad"';
   sorted.forEach((r, i) => {
-    const inTopN    = topSet.has(r.ticker);
-    const inPassing = passingSet.has(r.ticker);
-    let rowStyle = '';
-    let tickerStyle = '';
-    let tickerSuffix = '';
-    if (inTopN) {
-      rowStyle = 'background:rgba(62,207,142,.07);';
-      tickerStyle = 'color:var(--green);';
-      tickerSuffix = ' ★';
-    } else if (inPassing) {
-      rowStyle = 'background:rgba(91,143,255,.05);';
-      tickerStyle = 'color:var(--accent);';
-    }
-    const survWarnSet = new Set((window._latestFilters?.surveillance_warning_tickers || []).map(s => s.toUpperCase()));
-    const survBadge = r.p_surv === false
-      ? ' <span title="NSE GSM surveillance (BZ) — hard blocked" style="background:var(--red);color:#fff;border-radius:3px;padding:1px 4px;font-size:10px;font-weight:700">🚨</span>'
-      : (survWarnSet.has(norm(r.ticker))
-          ? ' <span title="NSE trade-for-trade / short-term surveillance (BE/ST) — not blocked, review before buying" style="background:var(--yellow);color:#000;border-radius:3px;padding:1px 4px;font-size:10px;font-weight:700">⚠</span>'
-          : '');
-
-    const filterCells = filterCols.map(col =>
-      `<td style="text-align:center">${r[col] ? tick : cross}</td>`
-    ).join('');
-
-    // Rank velocity — independent metric, does not affect ordering.
-    // Display leads with "net ranks moved over the observed window" (intuitive),
-    // since %-of-universe/day is tiny-by-construction for names already near
-    // the top even when the move is meaningful. Precise rate lives in the tooltip.
-    const vm = velocityMap[norm(r.ticker)];
-    let velCell;
-    if (!vm || vm.rank_chg == null) {
-      velCell = '<td style="text-align:right;color:var(--muted)">—</td>';
-    } else {
-      const chg = vm.rank_chg;
-      const days = vm.window_days || vm.n_obs || null;
-      const perDay = (days && days > 0) ? chg / days : 0;
-      const up = perDay > 0.15, down = perDay < -0.15;   // ~2+ ranks/day threshold
-      const vcol = up ? 'var(--green)' : (down ? 'var(--red)' : 'var(--muted)');
-      const arrow = up ? '▲' : (down ? '▼' : '·');
-      const chgTxt = chg > 0 ? `+${chg}` : `${chg}`;
-      const daysTxt = days ? ` <span style="color:var(--muted);font-size:11px">(${days}d)</span>` : '';
-      const cons = vm.consistency != null ? Math.round(vm.consistency * 100) + '%' : '—';
-      const title = `Moved ${chgTxt} ranks over the last ${days ?? '?'} trading days `
-        + `(~${perDay.toFixed(1)}/day) · consistency ${cons} (share of steps moving this direction) `
-        + `· based on ${vm.n_obs} observed runs`;
-      velCell = `<td style="text-align:right;color:${vcol}" title="${title}">${arrow} ${chgTxt}${daysTxt}</td>`;
-    }
-
-    html += `<tr style="${rowStyle}">
+    const t = uNorm(r.ticker), st = uStatus(t, ix, f);
+    const surv = r.p_surv === false
+      ? ' <span title="NSE GSM surveillance (BZ) — hard blocked">🚨</span>'
+      : warn.has(t) ? ' <span class="u-warn" title="NSE trade-for-trade / short-term surveillance (BE/ST) — not blocked, review before buying">⚠</span>' : '';
+    const vm = velocityMap[t], mv = uMove(vm);
+    html += `<tr class="${st.c}" data-i="${i}" onclick="uToggle(this)">
       <td class="rank">${i + 1}</td>
-      <td class="ticker-cell" style="${tickerStyle}" title="${r.ticker}">${r.ticker}${tickerSuffix}${survBadge}</td>
+      <td class="ticker-cell" title="${srEsc(r.ticker)}">${srEsc(dispT(r.ticker))}${surv}</td>
+      <td class="why">${srEsc(st.s)}</td>
+      <td style="color:${mv.c}">${mv.t}</td>
       <td>₹${fmtNum(r.price)}</td>
       <td>${r.rank_score != null ? fmtNum(r.rank_score, 4) : '—'}</td>
-      ${velCell}
-      <td>${fmtNum(r.rsi, 1)}</td>
-      <td>${fmtNum(r.volatility_pct, 1)}%</td>
-      <td>${fmtNum(r.adv_m, 1)}</td>
-      <td>${fmtNum(r.cmf, 3)}</td>
-      <td>${fmtNum(r.mcap_m, 0)}</td>
-      <td>${fmtNum(r.pct_from_high, 1)}%</td>
-      ${filterCells}
+      <td${bad(r, 'rsi')}>${fmtNum(r.rsi, 1)}</td>
+      <td${bad(r, 'vol')}>${fmtNum(r.volatility_pct, 1)}%</td>
+      <td${bad(r, 'adv')}>${fmtNum(r.adv_m, 1)}</td>
+      <td${bad(r, 'cmf')}>${fmtNum(r.cmf, 3)}</td>
+      <td${bad(r, 'mcap')}>${fmtNum(r.mcap_m, 0)}</td>
+      <td${bad(r, 'high')}>${fmtNum(r.pct_from_high, 1)}%</td>
     </tr>`;
   });
-  html += '</tbody></table></div>';
+  html += '</tbody></table></div><div class="empty" id="uNone" style="display:none">No stocks match.</div>';
 
-  // ── Insufficient data section ─────────────────────────────────────────────
-  // Tickers in the universe but excluded because they lack sufficient price
-  // history (typically recent IPOs that haven't yet accumulated 200 trading
-  // days for SMA200). Shown at the bottom for transparency.
-  const noDataTickers = (filters && filters.no_data_tickers) || [];
-  if (noDataTickers.length) {
-    html += `<div style="margin-top:28px">
-      <div style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">
-        Insufficient Data — ${noDataTickers.length} tickers
-      </div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">
-        These stocks are in the universe but have insufficient price history
-        (e.g. recent IPOs with &lt;200 trading days) and cannot be screened yet.
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px">
-        ${noDataTickers.map(t => `<span style="
-          background:rgba(255,255,255,.05);
-          border:1px solid rgba(255,255,255,.1);
-          border-radius:4px;
-          padding:3px 8px;
-          font-size:12px;
-          color:var(--muted);
-          font-family:monospace
-        ">${t}</span>`).join('')}
-      </div>
-    </div>`;
-  }
-
+  // Tickers without enough price history to be screened (e.g. recent IPOs)
+  const noData = f.no_data_tickers || [];
+  if (noData.length) html += `<details class="u-nodata"><summary>${noData.length} stocks not screened — under 200 days of price history</summary><p>${noData.map(t => srEsc(dispT(t))).join(', ')}</p></details>`;
   panel.innerHTML = html;
+  if (panel.classList.contains('active')) loadUniverseChanges();
+}
+
+// Rank movement (rank_momentum table) — same thresholds as before
+function uMove(vm) {
+  if (!vm || vm.rank_chg == null) return { t: '—', c: 'var(--muted)', d: 'No movement history yet' };
+  const days = vm.window_days || vm.n_obs || null, perDay = days > 0 ? vm.rank_chg / days : 0;
+  const up = perDay > 0.15, down = perDay < -0.15, chg = vm.rank_chg > 0 ? `+${vm.rank_chg}` : `${vm.rank_chg}`;
+  return { t: `${up ? '▲ ' : down ? '▼ ' : ''}${chg}`, c: up ? 'var(--green)' : down ? 'var(--red)' : 'var(--muted)',
+    d: `Moved ${chg} ranks in ${days ?? '?'} trading days (${perDay.toFixed(1)}/day), consistency ${vm.consistency != null ? Math.round(vm.consistency * 100) + '%' : '—'}, ${vm.n_obs} runs` };
+}
+
+function uToggle(tr) {
+  const nx = tr.nextElementSibling;
+  if (nx && nx.classList.contains('det')) { nx.remove(); tr.classList.remove('open'); return; }
+  const r = UNI.rows[+tr.dataset.i], t = uNorm(r.ticker);
+  const d = document.createElement('tr'); d.className = 'det';
+  d.innerHTML = `<td colspan="12"><div class="chk">${uChecks(r, UNI.f).map(c =>
+    `<div class="${c.ok ? 'ok' : 'no'}"><span>${c.ok ? '✓' : '✗'} ${c.l}</span><b>${c.v}</b><i>${c.need}</i></div>`).join('')}</div>
+    <p>${srEsc(indLabel(t) || 'Industry not classified')} · Score ${r.rank_score != null ? fmtNum(r.rank_score, 4) : '—'} · ${uMove(velocityMap[t]).d}</p></td>`;
+  tr.after(d); tr.classList.add('open');
+}
+function uApply() {
+  let shown = 0;
+  document.querySelectorAll('#uBody tr.det').forEach(d => { d.previousElementSibling.classList.remove('open'); d.remove(); });
+  document.querySelectorAll('#uBody tr').forEach(tr => {
+    const r = UNI.rows[+tr.dataset.i];
+    const ok = (UNI.show === 'all' || tr.classList.contains(UNI.show)) && (!UNI.why || !r['p_' + UNI.why]) && (!UNI.q || uNorm(r.ticker).includes(UNI.q));
+    tr.hidden = !ok; if (ok) shown++;
+  });
+  document.querySelectorAll('#panel-universe .seg button').forEach(b => b.classList.toggle('on', b.dataset.k === UNI.show));
+  document.getElementById('uNone').style.display = shown ? 'none' : '';
+}
+function uShow(k) { UNI.show = k; uApply(); }
+function uReason(k) { UNI.why = k; uApply(); }
+function uFind(q) { UNI.q = q.trim().toUpperCase(); uApply(); }
+function uOpen(i) {
+  UNI.show = 'all'; UNI.why = ''; UNI.q = '';
+  document.getElementById('uSearch').value = ''; document.getElementById('uWhy').value = '';
+  uApply();
+  const tr = document.querySelector(`#uBody tr[data-i="${i}"]`);
+  if (tr) { uToggle(tr); tr.scrollIntoView({ block: 'center' }); }
+}
+const uOpenT = t => { const i = UNI.rows.findIndex(r => uNorm(r.ticker) === t); if (i >= 0) uOpen(i); };
+
+// ── What moved in and out since an earlier run (read-only) ──
+async function loadUniverseChanges(date) {
+  const el = document.getElementById('uChanges'), run = window._latestRun;
+  if (!el || !run || !UNI.ix) return;
+  if (!date && el.dataset.run === String(run.id)) return;   // already shown for this run
+  el.dataset.run = run.id;
+  try {
+    if (!uniDates || uniDates.run !== run.id) {
+      // One run per date: the latest triggered that day (same rule as rank_velocity.py)
+      const rows = await sb('screen_runs?select=id,run_date,triggered_at&order=run_date.desc,triggered_at.desc.nullslast&limit=120') || [];
+      const seen = {}; rows.forEach(r => { if (r.run_date < run.date && !seen[r.run_date]) seen[r.run_date] = r.id; });
+      uniDates = { run: run.id, ids: seen, list: Object.keys(seen).sort().reverse().slice(0, 25) };
+    }
+    if (!uniDates.list.length) { el.innerHTML = '<div class="u-note">No earlier run to compare with yet.</div>'; return; }
+    date = date || uniDates.list[0];
+    const id = uniDates.ids[date];
+    if (!uniPrev[id]) {
+      el.classList.add('busy');
+      const p = await sb('screen_runs?select=top15,all_passing,all_universe,filters&id=eq.' + id);
+      if (!p || !p[0]) throw new Error('that run was not found');
+      uniPrev = { [id]: p[0] };   // keep one earlier run in memory
+    }
+    el.classList.remove('busy');
+    if (window._latestRun.id !== run.id) return;             // a newer run arrived meanwhile
+    el.innerHTML = uChangesHtml(uniPrev[id], date);
+  } catch (e) {
+    el.classList.remove('busy'); delete el.dataset.run;
+    el.innerHTML = `<div class="u-note">Could not load the earlier run: ${srEsc(e.message)}</div>`;
+  }
+}
+function uChangesHtml(prev, date) {
+  const now = UNI.ix, nf = UNI.f, pf = prev.filters || {};
+  const was = uIndex(uSort(prev.all_universe || []), prev.all_passing || [], prev.top15 || []);
+  const names = {}; [...(prev.top15 || []), ...latestTop15].forEach(r => { names[uNorm(r.ticker)] = dispT(r.ticker); });
+  const pair = (t, f0, r0, f1, r1, keys) => keys.map(k => {
+    const a = uChecks(r0, f0).find(c => c.k === k), b = uChecks(r1, f1).find(c => c.k === k);
+    return k === 'surv' ? (b.ok ? 'left BZ surveillance' : 'moved to BZ surveillance') : `${a.l} ${a.v} → ${b.v}`;
+  }).join(', ');
+  const whyOut = t => {
+    const r = now.row[t], r0 = was.row[t];
+    if (!r) return 'no usable price data in this run';
+    if (now.line[t]) return `still passes, now ${ord(now.line[t])} in line (rank ${was.rank[t] ?? '?'} → ${now.rank[t]})`;
+    const bad = uFail(r, nf);
+    if (r.is_near_miss) return `near miss on ${bad[0].l}, but rank fell to ${now.rank[t]} (near misses count only in the top 50)`;
+    const fresh = r0 ? bad.filter(c => r0['p_' + c.k]) : [];
+    return (fresh.length ? pair(t, pf, r0, nf, r, fresh.map(c => c.k)) : bad.map(uWhy).join(', ')) || 'not eligible in this run';
+  };
+  const whyIn = t => {
+    const r = now.row[t], r0 = was.row[t];
+    if (!r0) return 'not in the earlier run’s universe';
+    if (was.line[t]) return `moved up from ${ord(was.line[t])} in line (rank ${was.rank[t]} → ${now.rank[t] ?? '?'})`;
+    const fixed = uFail(r0, pf).filter(c => r && r['p_' + c.k]);
+    if (fixed.length) return pair(t, pf, r0, nf, r, fixed.map(c => c.k)) + (r.is_near_miss ? ` · allowed as a near miss on ${uFail(r, nf)[0].l}` : '');
+    if (!r || !r.is_near_miss) return 'became eligible';
+    const k = uFail(r, nf)[0];
+    return `${pair(t, pf, r0, nf, r, [k.k])}, close enough to count as a near miss (rank ${was.rank[t]} → ${now.rank[t]})`;
+  };
+  const ins  = [...now.inTop].filter(t => !was.inTop.has(t)), outs = [...was.inTop].filter(t => !now.inTop.has(t));
+  const KEYS = { min_mcap_inr_cr: 'MCap', min_adv_inr_cr: 'ADV', max_vol: 'Vol', rsi_threshold: 'RSI', max_from_high: '52W high', cmf_threshold: 'CMF', portfolio_size: 'Portfolio size' };
+  const moved = Object.keys(KEYS).filter(k => pf[k] != null && nf[k] != null && Number(pf[k]) !== Number(nf[k])).map(k => `${KEYS[k]} ${pf[k]} → ${nf[k]}`);
+  const li = (t, why) => `<li onclick="uOpenT('${srEsc(t)}')"><b>${srEsc(names[t])}</b><span>${srEsc(why)}</span></li>`;
+  const col = (cls, h, a, fn) => `<div class="${cls}"><h4>${h} <span>${a.length}</span></h4>${a.length ? `<ul>${a.map(t => li(t, fn(t))).join('')}</ul>` : '<div class="u-note">None</div>'}</div>`;
+  return `<div class="u-chead"><span>Changes to the top ${latestTop15.length} since</span>
+      <select onchange="loadUniverseChanges(this.value)" aria-label="Compare with">${uniDates.list.map(d => `<option value="${d}"${d === date ? ' selected' : ''}>${uDate(d)}</option>`).join('')}</select></div>
+    ${moved.length ? `<div class="u-note" style="color:var(--yellow);margin-bottom:8px">Filter limits also changed: ${moved.join(', ')}</div>` : ''}
+    <div class="u-cols">${col('in', 'Came in', ins, whyIn)}${col('out', 'Dropped out', outs, whyOut)}</div>`;
 }
 
 // ── Rebalance State ───────────────────────────────────────────────────────────
@@ -1329,64 +1709,63 @@ function renderDeltaPhase1() {
     const estQty   = action === 'buy' && price ? Math.round(perBuyValue / price) : null;
     const estVal   = estQty && price ? estQty * price : null;
 
-    return `<tr>
+    return `<tr onclick="this.classList.toggle('open')">
       <td>${actionBadge(t, action)}</td>
-      <td class="ticker-cell">${displayTicker}</td>
-      <td>${price !== null ? '₹'+fmtNum(price) : '—'}</td>
-      <td>${rank !== null ? fmtNum(rank,4) : '—'}</td>
-      <td>${shares ?? '—'}</td>
-      <td>${avgCost ? '₹'+fmtNum(avgCost) : '—'}</td>
+      <td class="ticker-cell">${dispT(displayTicker)}</td>
+      <td data-l="Price">${price !== null ? '₹'+fmtNum(price) : '—'}</td>
+      <td data-l="Rank"${rank !== null ? '' : ' class="nil"'}>${rank !== null ? fmtNum(rank,4) : '—'}</td>
+      <td data-u=" shares"${shares == null ? ' class="nil"' : ''}>${shares ?? '—'}</td>
+      <td data-l="Avg cost"${avgCost ? '' : ' class="nil"'}>${avgCost ? '₹'+fmtNum(avgCost) : '—'}</td>
       <td>${currVal ? '₹'+fmtNum(currVal,0) : (estVal ? '<span style="color:var(--muted)">~₹'+fmtNum(estVal,0)+'</span>' : '—')}</td>
-      <td>${pnl !== null ? `<span style="${pnlStyle}">${pnl>=0?'+':''}₹${fmtNum(Math.abs(pnl),0)} (${pnlPct>=0?'+':''}${fmtNum(pnlPct,1)}%)</span>` : '—'}</td>
+      <td${pnl !== null ? '' : ' class="nil"'}>${pnl !== null ? `<span style="${pnlStyle}">${pnl>=0?'+':''}₹${fmtNum(Math.abs(pnl),0)} (${pnlPct>=0?'+':''}${fmtNum(pnlPct,1)}%)</span>` : '—'}</td>
     </tr>`;
   };
 
+  const grp = (name, note, cls = '') => `<tr class="grp"><td colspan="8">${name}${note ? ` <span class="${cls}">${note}</span>` : ''}</td></tr>`;
+
   let html = `
-  <div class="alert info" style="margin-bottom:12px;display:flex;gap:16px;flex-wrap:wrap;align-items:center">
-    <span>
-      <strong style="color:var(--green)">${buys.length} Buy</strong> &nbsp;·&nbsp;
-      <strong style="color:var(--accent)">${holds.length} Hold</strong> &nbsp;·&nbsp;
-      <strong style="color:var(--red)">${sells.length} Sell</strong>
-    </span>
-    <span style="font-size:12px;color:var(--muted)">
-      <span style="white-space:nowrap">${priceSourceBadge(window._latestFilters).replace(' &nbsp;·&nbsp; ','')}</span> &nbsp;
-      Cash pool (sells + LIQUIDCASE): <strong style="color:var(--text)">₹${fmtNum(cashPool,0)}</strong>
-      &nbsp;·&nbsp; Per buy: <strong style="color:var(--text)">₹${fmtNum(perBuyValue,0)}</strong>
-    </span>
-    <span style="font-size:12px;color:var(--muted)">
-      🥇 Gold ${goldActualPct.toFixed(1)}% → target ${goldTargetPct}%
-      ${goldNeedsRebal
-        ? (goldAction==='buy'
-            ? `<strong style="color:var(--green)">▲ BUY ${goldDeltaShares} units (₹${fmtNum(goldDeltaVal,0)})</strong>`
-            : `<strong style="color:var(--red)">▼ SELL ${goldDeltaShares} units (₹${fmtNum(goldDeltaVal,0)})</strong>`)
-        : `<strong style="color:var(--muted)">✓ Within ${goldThreshPct}% threshold</strong>`}
-    </span>
-    <span style="margin-left:auto;font-size:12px;color:var(--muted)">
-      Portfolio: <strong style="color:var(--text)">₹${fmtNum(totalPortfolioVal,0)}</strong>
-      &nbsp;·&nbsp; P&amp;L: <strong style="color:${pnlColor}">${totalPnl>=0?'+':''}₹${fmtNum(Math.abs(totalPnl),0)} (${totalPnlPct>=0?'+':''}${fmtNum(totalPnlPct,1)}%)</strong>
-    </span>
+  <div class="stats">
+    <div class="stat lead"><span>Portfolio</span><b>₹${fmtNum(totalPortfolioVal,0)}</b>
+      <i style="color:${pnlColor}">P&amp;L ${totalPnl>=0?'+':''}₹${fmtNum(Math.abs(totalPnl),0)} (${totalPnlPct>=0?'+':''}${fmtNum(totalPnlPct,1)}%)</i></div>
+    <div class="stat"><span>Cash pool</span><b>₹${fmtNum(cashPool,0)}</b><i>sells + LIQUIDCASE</i></div>
+    <div class="stat"><span>Per buy</span><b>₹${fmtNum(perBuyValue,0)}</b></div>
+    <div class="stat"><span>Gold</span><b>${goldActualPct.toFixed(1)}%</b><i>target ${goldTargetPct}% · ${goldNeedsRebal
+      ? (goldAction==='buy'
+          ? `<strong style="color:var(--green)">▲ BUY ${goldDeltaShares} units (₹${fmtNum(goldDeltaVal,0)})</strong>`
+          : `<strong style="color:var(--red)">▼ SELL ${goldDeltaShares} units (₹${fmtNum(goldDeltaVal,0)})</strong>`)
+      : `✓ within ${goldThreshPct}%`}</i></div>
   </div>
-  <div class="tbl-wrap" style="max-height:calc(100vh - 280px)"><table>
+  <div class="cap">
+    <strong style="color:var(--red)">${sells.length} Sell</strong> &nbsp;·&nbsp;
+    <strong style="color:var(--green)">${buys.length} Buy</strong> &nbsp;·&nbsp;
+    <strong style="color:var(--accent)">${holds.length} Hold</strong>
+    <span style="white-space:nowrap">${priceSourceBadge(window._latestFilters)}</span>
+  </div>
+  <div class="tbl-wrap cards" style="max-height:calc(100vh - 300px)"><table class="c-delta">
   <thead><tr>
     <th>Action <span style="font-size:10px;color:var(--muted)">(click to toggle)</span></th>
     <th>Ticker</th><th>Price</th><th>Rank</th>
     <th>Shares</th><th>Avg Cost</th><th>Value / Est. Buy</th><th>P&amp;L</th>
   </tr></thead><tbody>
-  ${buys.map(t => row(t, 'buy')).join('')}
-  ${holds.map(t => row(t, 'hold')).join('')}
+  ${sells.length ? grp('Sell', 'tap an action to change it', 'hint') : ''}
   ${sells.map(t => row(t, 'sell')).join('')}
+  ${buys.length ? grp('Buy', sells.length ? '' : 'tap an action to change it', 'hint') : ''}
+  ${buys.map(t => row(t, 'buy')).join('')}
+  ${holds.length ? grp('Hold', '') : ''}
+  ${holds.map(t => row(t, 'hold')).join('')}
+  ${grp('Gold', 'sized by target %, not ranked')}
   <tr style="background:${goldAction==='sell' ? 'rgba(255,102,102,.06)' : goldAction==='buy' ? 'rgba(62,207,142,.07)' : 'rgba(91,143,255,.05)'}">
     <td><span class="badge ${goldAction}" style="cursor:default" title="Gold sleeve — sized by target %, not ranked with equities">${goldAction}</span></td>
-    <td class="ticker-cell">🥇 ${goldSymbol}.NS</td>
-    <td>${goldPrice ? '₹'+fmtNum(goldPrice) : '—'}</td>
-    <td>—</td>
-    <td>${goldShares || '—'}</td>
-    <td>${goldHolding?.avg_cost ? '₹'+fmtNum(goldHolding.avg_cost) : '—'}</td>
+    <td class="ticker-cell">🥇 ${goldSymbol}</td>
+    <td data-l="Price">${goldPrice ? '₹'+fmtNum(goldPrice) : '—'}</td>
+    <td class="nil">—</td>
+    <td data-u=" shares">${goldShares || '—'}</td>
+    <td data-l="Avg cost">${goldHolding?.avg_cost ? '₹'+fmtNum(goldHolding.avg_cost) : '—'}</td>
     <td>${goldNeedsRebal ? '<strong>₹'+fmtNum(goldDeltaVal,0)+'</strong>' : (goldCurrVal ? '₹'+fmtNum(goldCurrVal,0) : '—')}</td>
     <td style="color:var(--muted);font-size:12px">${goldActualPct.toFixed(1)}% → ${goldTargetPct}% target</td>
   </tr>
   </tbody></table></div>
-  <div style="margin-top:14px;display:flex;gap:10px;align-items:center">
+  <div class="actbar" style="margin-top:14px;display:flex;gap:10px;align-items:center">
     <button class="btn-sm" onclick="rebalState=null;renderDelta()" style="color:var(--muted)">↺ Reset</button>
     <button onclick="renderDeltaPhase2()" style="background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:13px;font-weight:600;cursor:pointer;margin-left:auto">
       Confirm &amp; Generate Plan →
@@ -1397,6 +1776,7 @@ function renderDeltaPhase1() {
 }
 
 function renderDeltaPhase2() {
+  const tk = t => String(t).replace(/\.NS$/i, '');   // local 'dispT' variables below shadow the helper
   const norm = t => t.replace(/\.(NS|BO)$/i, '').toUpperCase();
   const LIQUIDCASE = 'LIQUIDCASE';
 
@@ -1513,7 +1893,7 @@ function renderDeltaPhase2() {
     const dispT = port?.ticker ?? t;
     return `<tr style="background:rgba(255,102,102,.06)">
       <td><span class="badge sell">SELL</span></td>
-      <td class="ticker-cell">${dispT}</td>
+      <td class="ticker-cell">${tk(dispT)}</td>
       <td>₹${fmtNum(price)}</td>
       <td>${port?.shares ?? '—'}</td>
       <td><strong>₹${fmtNum(val,0)}</strong></td>
@@ -1534,21 +1914,21 @@ function renderDeltaPhase2() {
   // Gold execution row
   const goldRow = (!goldNeedsRebal2 || !goldPrice2) ? `<tr style="background:rgba(91,143,255,.05)">
     <td><span class="badge hold">HOLD</span></td>
-    <td class="ticker-cell">🥇 ${goldSymbol2}.NS</td>
+    <td class="ticker-cell">🥇 ${goldSymbol2}</td>
     <td>${goldPrice2 ? '₹'+fmtNum(goldPrice2) : '—'}</td>
     <td>${goldShares2}</td>
     <td>₹${fmtNum(goldCurrVal2,0)}</td>
     <td style="color:var(--muted)">${goldActualPct2.toFixed(1)}% of portfolio — within ±${goldThreshPct2}% threshold</td>
   </tr>` : goldAction2 === 'sell' ? `<tr style="background:rgba(255,102,102,.06)">
     <td><span class="badge sell">SELL</span></td>
-    <td class="ticker-cell">🥇 ${goldSymbol2}.NS</td>
+    <td class="ticker-cell">🥇 ${goldSymbol2}</td>
     <td>₹${fmtNum(goldPrice2)}</td>
     <td><strong>${goldDeltaShares2}</strong></td>
     <td><strong>₹${fmtNum(goldDeltaVal2,0)}</strong></td>
     <td style="color:var(--muted)">Trim: ${goldActualPct2.toFixed(1)}% → ${goldTargetPct2}% target (proceeds fund equity)</td>
   </tr>` : `<tr style="background:rgba(62,207,142,.07)">
     <td><span class="badge buy">BUY</span></td>
-    <td class="ticker-cell">🥇 ${goldSymbol2}.NS</td>
+    <td class="ticker-cell">🥇 ${goldSymbol2}</td>
     <td>₹${fmtNum(goldPrice2)}</td>
     <td><strong>${goldDeltaShares2}</strong></td>
     <td><strong>₹${fmtNum(goldDeltaVal2,0)}</strong></td>
@@ -1563,7 +1943,7 @@ function renderDeltaPhase2() {
     const dispT = port?.ticker ?? t;
     return `<tr style="background:rgba(91,143,255,.05)">
       <td><span class="badge hold">HOLD</span></td>
-      <td class="ticker-cell">${dispT}</td>
+      <td class="ticker-cell">${tk(dispT)}</td>
       <td>₹${fmtNum(price)}</td>
       <td>${port?.shares ?? '—'}</td>
       <td>₹${fmtNum(val,0)}</td>
@@ -1577,7 +1957,7 @@ function renderDeltaPhase2() {
     const dispT = snap?.ticker ?? t;
     return `<tr style="background:rgba(62,207,142,.07)">
       <td><span class="badge buy">BUY</span></td>
-      <td class="ticker-cell">${dispT}</td>
+      <td class="ticker-cell">${tk(dispT)}</td>
       <td>₹${fmtNum(price)}</td>
       <td><strong>${qty}</strong></td>
       <td><strong>₹${fmtNum(spent,0)}</strong></td>
@@ -1595,16 +1975,19 @@ function renderDeltaPhase2() {
     <td style="color:var(--muted)">Residual cash parking</td>
   </tr>` : '';
 
+  const goldTrade = (!goldNeedsRebal2 || !goldPrice2) ? 'hold' : goldAction2;   // same test goldRow uses
+  const grp2 = (name, rows) => rows ? `<tr class="grp"><td colspan="6">${name}</td></tr>${rows}` : '';
+
   let html = `
   <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px">
     <button class="btn-sm" onclick="renderDeltaPhase1()">← Back to Phase 1</button>
     <span style="font-size:15px;font-weight:600;color:var(--text)">Execution Plan</span>
-    <span style="margin-left:auto;font-size:12px;color:var(--muted)">
-      🥇 Gold: ${goldActualPct2.toFixed(1)}% → ${goldTargetPct2}% &nbsp;·&nbsp;
-      Cash pool: <strong style="color:var(--text)">₹${fmtNum(cashPool,0)}</strong>
-      &nbsp;·&nbsp; Spent: <strong style="color:var(--text)">₹${fmtNum(totalSpent+liquidBuyVal,0)}</strong>
-      &nbsp;·&nbsp; Undeployed: <strong style="color:var(--yellow)">₹${fmtNum(finalResidual,0)}</strong>
-    </span>
+  </div>
+  <div class="stats">
+    <div class="stat lead"><span>Cash pool</span><b>₹${fmtNum(cashPool,0)}</b></div>
+    <div class="stat"><span>Spent</span><b>₹${fmtNum(totalSpent+liquidBuyVal,0)}</b></div>
+    <div class="stat"><span>Undeployed</span><b style="color:var(--yellow)">₹${fmtNum(finalResidual,0)}</b></div>
+    <div class="stat"><span>Gold</span><b>${goldActualPct2.toFixed(1)}%</b><i>target ${goldTargetPct2}%</i></div>
   </div>
   ${(() => {
     const deltaKeys = Object.keys(rebalState.actions).map(t => t.replace(/\.(NS|BO)$/i, '').toUpperCase());
@@ -1615,16 +1998,13 @@ function renderDeltaPhase2() {
     return `<div class="alert" style="margin:0 0 10px;border-left:3px solid var(--yellow);font-size:12px;padding:8px 12px">
       ⚑ Possible corporate action in rebalance — ${list}. These stocks use Yahoo data and will self-correct within days. Review before acting.</div>`;
   })()}
-  <div class="tbl-wrap" style="max-height:calc(100vh - 240px)"><table>
+  <div class="tbl-wrap cards" style="max-height:calc(100vh - 270px)"><table class="c-plan">
   <thead><tr>
     <th>Action</th><th>Ticker</th><th>Price</th><th>Qty</th><th>Value</th><th>Note</th>
   </tr></thead><tbody>
-  ${sellRows}
-  ${liquidSellRow}
-  ${goldRow}
-  ${holdRows}
-  ${buyRows}
-  ${liquidBuyRow}
+  ${grp2('Sell first', sellRows + liquidSellRow + (goldTrade === 'sell' ? goldRow : ''))}
+  ${grp2('Then buy', (goldTrade === 'buy' ? goldRow : '') + buyRows + liquidBuyRow)}
+  ${grp2('Keep — no order needed', holdRows + (goldTrade === 'hold' ? goldRow : ''))}
   </tbody></table></div>
   ${finalResidual > 100 ? `<div class="alert warn" style="margin-top:12px">₹${fmtNum(finalResidual,0)} undeployed after rounding — add to LIQUIDCASE manually or leave as cash.</div>` : ''}`;
 
