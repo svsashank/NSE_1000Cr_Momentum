@@ -156,8 +156,13 @@ def apply_bhavcopy(raw, bhav_date, bhav):
     return raw, stats
 
 
-def patch_latest_with_bhavcopy(raw):
-    """Entry point. Never raises — any failure returns raw unchanged."""
+def patch_latest_with_bhavcopy(raw, extra_symbols=()):
+    """Entry point. Never raises — any failure returns raw unchanged.
+
+    extra_symbols: held instruments that are not screened (e.g. the gold ETF).
+    Their official closes are returned in stats['extra_closes'] so the rebalance
+    can value them at market. A symbol missing from the file is left out, never
+    guessed: the page must stop rather than size orders on a wrong price."""
     try:
         bhav_date, bhav = fetch_latest_bhavcopy()
         if bhav_date is None:
@@ -165,6 +170,10 @@ def patch_latest_with_bhavcopy(raw):
             return raw, {'status': 'unavailable'}
         print(f'📄 NSE bhavcopy {bhav_date.date()}: {len(bhav)} stocks')
         raw, stats = apply_bhavcopy(raw, bhav_date, bhav)
+        stats['extra_closes'] = {s: bhav[s]['Close'] for s in extra_symbols if s in bhav}
+        for s in extra_symbols:
+            print(f"   {s} official close: ₹{bhav[s]['Close']}" if s in bhav
+                  else f'   ⚠ {s} is not in the bhavcopy — Rebalance will be paused for this run')
         print(f"   filled {stats['filled']} blank, corrected {stats['corrected']}, "
               f"confirmed {stats['confirmed']}, not in file {stats['not_in_file']}, "
               f"corporate-action flags {len(stats['ca_flags'])}")

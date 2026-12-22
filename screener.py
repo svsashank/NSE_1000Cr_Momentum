@@ -254,7 +254,8 @@ def main():
     raw, available       = fetch_ohlcv(tickers, lookback_days=LOOKBACK_DAYS,
                                         batch_size=50, recover_time_budget=900)
     # Official NSE close for the latest day (fail-safe: no-op if unavailable)
-    raw, price_source    = patch_latest_with_bhavcopy(raw)
+    raw, price_source    = patch_latest_with_bhavcopy(
+        raw, extra_symbols=[CONFIG['gold_ticker'].replace('.NS', '').upper()])
     screen_tickers       = [t for t in tickers if t in available]
     shares, _            = load_shares_outstanding()
 

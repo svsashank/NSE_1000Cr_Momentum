@@ -1025,6 +1025,14 @@ function fmtNum(v, dec=2) {
   return Number(v).toFixed(dec).replace(/^(-?)(\d+)(\d{3})(?=\.|$)/, (_, sg, a, b) => sg + a.replace(/\B(?=(\d{2})+$)/g, ',') + ',' + b);
 }
 
+// Gold's official NSE close, saved with each run. Gold is not a screened stock, so
+// it is never in priceMap. No fallback to average cost: a wrong gold price changes
+// both the gold order and the size of every stock buy.
+function goldClose(sym) {
+  const p = Number(window._latestFilters?.price_source?.extra_closes?.[sym]);
+  return p > 0 ? p : null;
+}
+
 // ── Price source (NSE bhavcopy) status helpers ───────────────────────────────
 function priceSourceBadge(f) {
   const ps = f?.price_source;
@@ -1429,7 +1437,7 @@ function renderDelta() {
   // Find gold holding in portfolio
   const goldHolding = currentPortfolio.find(r => norm(r.ticker) === GOLDSYM) ?? null;
   const goldShares  = goldHolding?.shares ?? 0;
-  const goldPrice   = priceMap[GOLDSYM] ?? goldHolding?.avg_cost ?? null;
+  const goldPrice   = goldClose(GOLDSYM);
   const goldCurrVal = goldPrice ? goldShares * goldPrice : 0;
 
   // Total portfolio MTM (equity + gold + liquidcase) — used to size gold target
@@ -1607,7 +1615,8 @@ function renderDeltaPhase1() {
 
   const goldHolding     = currentPortfolio.find(r => norm(r.ticker) === goldSymbol) ?? null;
   const goldShares      = goldHolding?.shares ?? 0;
-  const goldPrice       = priceMap[goldSymbol] ?? goldHolding?.avg_cost ?? null;
+  const goldPrice       = goldClose(goldSymbol);
+  const goldMissing     = !goldPrice && (goldShares > 0 || goldTargetPct > 0);   // sizes cannot be trusted
   const goldCurrVal     = goldPrice ? goldShares * goldPrice : 0;
   const equityValGold   = Object.entries(portfolioMap).reduce((s,[t,p]) => s + ((priceMap[t]??p.avg_cost??0)*(p.shares??0)), 0);
   const liquidValGold   = (priceMap[LIQUIDCASE] ?? liquidcaseHolding?.avg_cost ?? 0) * (liquidcaseHolding?.shares ?? 0);
@@ -1650,14 +1659,14 @@ function renderDeltaPhase1() {
 
   const activeBuys = Object.entries(rebalState.actions)
     .filter(([,v]) => v === 'buy').map(([k]) => k);
-  const perBuyValue = activeBuys.length ? cashPool / activeBuys.length : 0;
+  const perBuyValue = activeBuys.length && !goldMissing ? cashPool / activeBuys.length : 0;
 
   // Portfolio P&L summary
   const allSnap = {};
   [...latestTop15, ...latestPassing].forEach(r => { allSnap[norm(r.ticker)] = r; });
   const totalCurrVal = currentPortfolio.reduce((sum, r) => {
     const n = norm(r.ticker);
-    const p = priceMap[n] ?? r.avg_cost ?? 0;
+    const p = n === goldSymbol ? (goldPrice ?? 0) : (priceMap[n] ?? r.avg_cost ?? 0);
     return sum + (p * (r.shares ?? 0));
   }, 0);
   const totalCostVal = currentPortfolio.reduce((sum, r) =>
@@ -1723,13 +1732,16 @@ function renderDeltaPhase1() {
 
   const grp = (name, note, cls = '') => `<tr class="grp"><td colspan="8">${name}${note ? ` <span class="${cls}">${note}</span>` : ''}</td></tr>`;
 
-  let html = `
+  const goldDate = window._latestFilters?.price_source?.bhav_date;
+  const goldAlert = goldMissing ? `<div class="alert warn">No official ${goldSymbol} price in this run, so gold and buy amounts can't be worked out. Rebalance is paused until a run saves one.</div>` : '';
+
+  let html = `${goldAlert}
   <div class="stats">
-    <div class="stat lead"><span>Portfolio</span><b>₹${fmtNum(totalPortfolioVal,0)}</b>
-      <i style="color:${pnlColor}">P&amp;L ${totalPnl>=0?'+':'-'}₹${fmtNum(Math.abs(totalPnl),0)} (${totalPnlPct>=0?'+':''}${fmtNum(totalPnlPct,1)}%)</i></div>
-    <div class="stat"><span>Cash pool</span><b>₹${fmtNum(cashPool,0)}</b><i>sells + LIQUIDCASE</i></div>
-    <div class="stat"><span>Per buy</span><b>₹${fmtNum(perBuyValue,0)}</b></div>
-    <div class="stat"><span>Gold</span><b>${goldActualPct.toFixed(1)}%</b><i>target ${goldTargetPct}% · ${goldNeedsRebal
+    <div class="stat lead"><span>Portfolio</span><b>${goldMissing ? '—' : '₹'+fmtNum(totalPortfolioVal,0)}</b>
+      <i style="color:${pnlColor}">${goldMissing ? '' : `P&amp;L ${totalPnl>=0?'+':'-'}₹${fmtNum(Math.abs(totalPnl),0)} (${totalPnlPct>=0?'+':''}${fmtNum(totalPnlPct,1)}%)`}</i></div>
+    <div class="stat"><span>Cash pool</span><b>${goldMissing ? '—' : '₹'+fmtNum(cashPool,0)}</b><i>sells + LIQUIDCASE</i></div>
+    <div class="stat"><span>Per buy</span><b>${goldMissing ? '—' : '₹'+fmtNum(perBuyValue,0)}</b></div>
+    <div class="stat"><span>Gold</span><b>${goldMissing ? '—' : goldActualPct.toFixed(1)+'%'}</b><i>target ${goldTargetPct}% · ${goldMissing ? 'no price' : goldNeedsRebal
       ? (goldAction==='buy'
           ? `<strong style="color:var(--green)">▲ BUY ${goldDeltaShares} units (₹${fmtNum(goldDeltaVal,0)})</strong>`
           : `<strong style="color:var(--red)">▼ SELL ${goldDeltaShares} units (₹${fmtNum(goldDeltaVal,0)})</strong>`)
@@ -1753,7 +1765,7 @@ function renderDeltaPhase1() {
   ${buys.map(t => row(t, 'buy')).join('')}
   ${holds.length ? grp('Hold', '') : ''}
   ${holds.map(t => row(t, 'hold')).join('')}
-  ${grp('Gold', 'sized by target %, not ranked')}
+  ${grp('Gold', goldPrice ? `sized by target %, priced at the NSE close${goldDate ? ' of ' + uDate(goldDate) : ''}` : 'no price in this run')}
   <tr style="background:${goldAction==='sell' ? 'rgba(255,102,102,.06)' : goldAction==='buy' ? 'rgba(62,207,142,.07)' : 'rgba(91,143,255,.05)'}">
     <td><span class="badge ${goldAction}" style="cursor:default" title="Gold sleeve — sized by target %, not ranked with equities">${goldAction}</span></td>
     <td class="ticker-cell">🥇 ${goldSymbol}</td>
@@ -1761,13 +1773,13 @@ function renderDeltaPhase1() {
     <td class="nil">—</td>
     <td data-u=" shares">${goldShares || '—'}</td>
     <td data-l="Avg cost">${goldHolding?.avg_cost ? '₹'+fmtNum(goldHolding.avg_cost) : '—'}</td>
-    <td>${goldNeedsRebal ? '<strong>₹'+fmtNum(goldDeltaVal,0)+'</strong>' : (goldCurrVal ? '₹'+fmtNum(goldCurrVal,0) : '—')}</td>
-    <td style="color:var(--muted);font-size:12px">${goldActualPct.toFixed(1)}% → ${goldTargetPct}% target</td>
+    <td>${goldMissing ? '—' : goldNeedsRebal ? '<strong>₹'+fmtNum(goldDeltaVal,0)+'</strong>' : (goldCurrVal ? '₹'+fmtNum(goldCurrVal,0) : '—')}</td>
+    <td style="color:var(--muted);font-size:12px">${goldMissing ? '—' : `${goldActualPct.toFixed(1)}% → ${goldTargetPct}% target`}</td>
   </tr>
   </tbody></table></div>
   <div class="actbar" style="margin-top:14px;display:flex;gap:10px;align-items:center">
     <button class="btn-sm" onclick="rebalState=null;renderDelta()" style="color:var(--muted)">↺ Reset</button>
-    <button onclick="renderDeltaPhase2()" style="background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:13px;font-weight:600;cursor:pointer;margin-left:auto">
+    <button onclick="renderDeltaPhase2()"${goldMissing ? ' disabled' : ''} style="${goldMissing ? 'opacity:.4;pointer-events:none;' : ''}background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:13px;font-weight:600;cursor:pointer;margin-left:auto">
       Confirm &amp; Generate Plan →
     </button>
   </div>`;
@@ -1776,6 +1788,10 @@ function renderDeltaPhase1() {
 }
 
 function renderDeltaPhase2() {
+  // Never build orders without a market price for gold (see goldClose)
+  const gSym = (document.getElementById('pGoldTicker')?.value ?? 'GOLDBEES').toUpperCase().replace(/\.NS$/i,'');
+  const gHeld = currentPortfolio.some(r => r.ticker.replace(/\.(NS|BO)$/i, '').toUpperCase() === gSym && r.shares > 0);
+  if (!goldClose(gSym) && (gHeld || parseFloat(document.getElementById('pGoldTargetPct')?.value ?? 10) > 0)) { renderDeltaPhase1(); return; }
   const tk = t => String(t).replace(/\.NS$/i, '');   // local 'dispT' variables below shadow the helper
   const norm = t => t.replace(/\.(NS|BO)$/i, '').toUpperCase();
   const LIQUIDCASE = 'LIQUIDCASE';
@@ -1815,7 +1831,7 @@ function renderDeltaPhase2() {
   const goldSymbol2      = (document.getElementById('pGoldTicker')?.value ?? 'GOLDBEES').toUpperCase().replace(/\.NS$/i,'');
   const goldHolding2     = currentPortfolio.find(r => norm(r.ticker) === goldSymbol2) ?? null;
   const goldShares2      = goldHolding2?.shares ?? 0;
-  const goldPrice2       = priceMap[goldSymbol2] ?? goldHolding2?.avg_cost ?? null;
+  const goldPrice2       = goldClose(goldSymbol2);
   const goldCurrVal2     = goldPrice2 ? goldShares2 * goldPrice2 : 0;
   const equityVal2       = Object.entries(portfolioMap).reduce((s,[t,p]) => s + ((priceMap[t]??p.avg_cost??0)*(p.shares??0)), 0);
   const totalPortVal2    = equityVal2 + goldCurrVal2 + liquidVal;
