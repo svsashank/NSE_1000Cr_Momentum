@@ -1717,7 +1717,7 @@ function renderDeltaPhase1() {
       <td data-u=" shares"${shares == null ? ' class="nil"' : ''}>${shares ?? '—'}</td>
       <td data-l="Avg cost"${avgCost ? '' : ' class="nil"'}>${avgCost ? '₹'+fmtNum(avgCost) : '—'}</td>
       <td>${currVal ? '₹'+fmtNum(currVal,0) : (estVal ? '<span style="color:var(--muted)">~₹'+fmtNum(estVal,0)+'</span>' : '—')}</td>
-      <td${pnl !== null ? '' : ' class="nil"'}>${pnl !== null ? `<span style="${pnlStyle}">${pnl>=0?'+':''}₹${fmtNum(Math.abs(pnl),0)} (${pnlPct>=0?'+':''}${fmtNum(pnlPct,1)}%)</span>` : '—'}</td>
+      <td${pnl !== null ? '' : ' class="nil"'}>${pnl !== null ? `<span style="${pnlStyle}">${pnl>=0?'+':'-'}₹${fmtNum(Math.abs(pnl),0)} (${pnlPct>=0?'+':''}${fmtNum(pnlPct,1)}%)</span>` : '—'}</td>
     </tr>`;
   };
 
@@ -1726,7 +1726,7 @@ function renderDeltaPhase1() {
   let html = `
   <div class="stats">
     <div class="stat lead"><span>Portfolio</span><b>₹${fmtNum(totalPortfolioVal,0)}</b>
-      <i style="color:${pnlColor}">P&amp;L ${totalPnl>=0?'+':''}₹${fmtNum(Math.abs(totalPnl),0)} (${totalPnlPct>=0?'+':''}${fmtNum(totalPnlPct,1)}%)</i></div>
+      <i style="color:${pnlColor}">P&amp;L ${totalPnl>=0?'+':'-'}₹${fmtNum(Math.abs(totalPnl),0)} (${totalPnlPct>=0?'+':''}${fmtNum(totalPnlPct,1)}%)</i></div>
     <div class="stat"><span>Cash pool</span><b>₹${fmtNum(cashPool,0)}</b><i>sells + LIQUIDCASE</i></div>
     <div class="stat"><span>Per buy</span><b>₹${fmtNum(perBuyValue,0)}</b></div>
     <div class="stat"><span>Gold</span><b>${goldActualPct.toFixed(1)}%</b><i>target ${goldTargetPct}% · ${goldNeedsRebal
@@ -1748,7 +1748,7 @@ function renderDeltaPhase1() {
     <th>Shares</th><th>Avg Cost</th><th>Value / Est. Buy</th><th>P&amp;L</th>
   </tr></thead><tbody>
   ${sells.length ? grp('Sell', 'tap an action to change it', 'hint') : ''}
-  ${sells.map(t => row(t, 'sell')).join('')}
+  ${sells.map(t => row(t, rebalState.actions[t])).join('')}
   ${buys.length ? grp('Buy', sells.length ? '' : 'tap an action to change it', 'hint') : ''}
   ${buys.map(t => row(t, 'buy')).join('')}
   ${holds.length ? grp('Hold', '') : ''}
@@ -2152,8 +2152,8 @@ async function loadHistory() {
           <div class="run-meta">${r.universe} · run at ${date}</div>
         </div>
         <div class="run-meta">
-          MCap &gt; ₹${((f.min_mcap_inr||f.min_mcap_usd||0)/1e7).toFixed(0)}Cr &nbsp;·&nbsp;
-          ADV &gt; ₹${((f.min_adv_inr||f.min_adv_usd||0)/1e7).toFixed(0)}Cr &nbsp;·&nbsp;
+          MCap &gt; ₹${f.min_mcap_inr_cr ?? '—'}Cr &nbsp;·&nbsp;
+          ADV &gt; ₹${f.min_adv_inr_cr ?? '—'}Cr &nbsp;·&nbsp;
           Vol &lt; ${(f.max_vol||0)*100}% &nbsp;·&nbsp;
           CMF &gt; ${f.cmf_threshold ?? '—'}
         </div>
@@ -2591,7 +2591,7 @@ function renderPerfChart(days) {
           </div>` : ''}
           ${pnl != null ? `<div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 16px;min-width:120px;">
             <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Unrealised P&L</div>
-            <div style="font-size:18px;font-weight:700;color:${pnlCol};">${pnl>=0?'+':''}₹${fmtNum(Math.abs(pnl),0)} (${pnl>=0?'+':''}${pnlPct}%)</div>
+            <div style="font-size:18px;font-weight:700;color:${pnlCol};">${pnl>=0?'+':'-'}₹${fmtNum(Math.abs(pnl),0)} (${pnl>=0?'+':''}${pnlPct}%)</div>
           </div>` : ''}`;
       })() : `<div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 16px;color:var(--muted);font-size:12px;">Import your portfolio to track value vs benchmarks</div>`);
   }
