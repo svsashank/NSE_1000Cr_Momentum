@@ -449,8 +449,6 @@
 
     .actbar { position: sticky; bottom: 0; z-index: 5; margin: 0 -10px !important; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--border); }
     .actbar button { white-space: nowrap; padding-left: 14px !important; padding-right: 14px !important; }
-    #portfolioTable td.ind-cell { max-width: 66px !important; }
-    #portfolioTable :is(th,td) { padding-left: 6px; padding-right: 6px; }
   }
   @media (max-width: 440px) { .header h1 { display: none; } #headerOwner { margin-right: auto; } }
 
@@ -586,6 +584,11 @@
   .prm-act span { font-size: 13px; color: var(--muted); margin-left: auto; }
   .go { background: var(--accent); color: #0b1220; border: 0; border-radius: 8px; padding: 10px 18px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 
+  .pf-stats { margin-bottom: 18px; } .pf-stats .stat.lead b { font-size: 30px; } .pf-warn { margin: -6px 0 14px; color: var(--yellow); }
+  .c-pf tbody tr:not(.grp) { -webkit-tap-highlight-color: rgba(255,255,255,.05); }
+  .c-pf :is(th,tbody tr:not(.grp) td):nth-child(n+3) { text-align: right; } .c-pf td:nth-child(3) { font-weight: 600; } .c-pf td:is(:nth-child(4),:nth-child(n+6)) { color: #b6bfcb; }
+  .c-pf .danger { background: none; border-color: transparent; color: var(--muted); } .c-pf .danger:hover { color: var(--red); border-color: var(--red); }
+
   @media (max-width: 640px) {
     .c-pass tbody tr:not(.grp) { grid-template-columns: 30px repeat(3, 1fr); row-gap: 3px; }
     .c-pass tr:not(.grp) td:nth-child(1) { grid-area: 1/1; } .c-pass tr:not(.grp) td:nth-child(2) { grid-area: 1/2/2/4; }
@@ -596,6 +599,14 @@
     .c-pass tr.open td:is(:nth-child(5),:nth-child(8)) { grid-column: 2; } .c-pass tr.open td:is(:nth-child(6),:nth-child(9)) { grid-column: 3; } .c-pass tr.open td:is(:nth-child(7),:nth-child(10)) { grid-column: 4; }
     .c-pass tr.open td:nth-child(n+5):nth-child(-n+7) { grid-row: 3; } .c-pass tr.open td:nth-child(n+8) { grid-row: 4; }
     .cards tbody#passBody tr:not(.grp) { content-visibility: auto; contain-intrinsic-size: auto 62px; }
+
+    .c-pf tbody tr:not(.grp) { grid-template-columns: repeat(3, 1fr) auto; row-gap: 3px; cursor: pointer; }
+    .c-pf tr:not(.grp) td:nth-child(1) { grid-area: 1/1/2/3; } .c-pf tr:not(.grp) td:nth-child(3) { grid-area: 1/3/2/5; text-align: right !important; }
+    .c-pf tr:not(.grp) td:nth-child(2) { grid-area: 2/1/3/4; max-width: none !important; } .c-pf tr:not(.grp) td:nth-child(5) { grid-area: 2/4; text-align: right !important; font-size: 13px; }
+    .c-pf tr:not(.grp):not(.open) td:is(:nth-child(4),:nth-child(n+6)) { display: none; }
+    .c-pf tr.open td:is(:nth-child(4),:nth-child(n+6)) { margin-top: 7px; }
+    .c-pf tr.open td:nth-child(6) { grid-area: 3/1; } .c-pf tr.open td:nth-child(7) { grid-area: 3/2; } .c-pf tr.open td:nth-child(8) { grid-area: 3/3; } .c-pf tr.open td:nth-child(4) { grid-area: 3/4; }
+    .c-pf tr.open td:nth-child(9) { grid-area: 4/1/5/5; } .c-pf .danger { border-color: var(--border); color: var(--red); }
 
     .perf-chart { height: 280px; } .perf-bar { flex-wrap: wrap; } #perf-status { padding-left: 10px; }
     .limits { gap: 4px 16px; font-size: 12.5px; }
@@ -763,7 +774,7 @@ const GITHUB_REPO  = 'NSE_1000Cr_Momentum';
 <div id="panel-passing"  class="panel"><div class="empty">Run a screen to see all passing stocks.</div></div>
 <div id="panel-universe" class="panel"><div class="empty">Run a screen to see the full ranked universe.</div></div>
 <div id="panel-portfolio" class="panel">
-  <p class="section-title">Current Holdings <span id="ownerBadge" style="font-weight:600;opacity:.7;font-size:.85em"></span></p>
+  <p class="section-title" hidden>Current Holdings <span id="ownerBadge" style="font-weight:600;opacity:.7;font-size:.85em"></span></p>
   <div id="portfolioTable"><div class="empty">Loading portfolio…</div></div>
   <details class="edit-holdings">
   <summary class="btn-sm">Add or import holdings</summary>
@@ -1071,6 +1082,7 @@ async function loadLatestScreen() {
     // Delta/rebalance rendering depends on latestUniverse (pct_from_high, price, rank),
     // so it must run after the universe fetch above, not before.
     renderDelta();
+    if (currentPortfolio.length) renderPortfolio();   // prices are in now
 
     // Rank velocity — separate, tiny table; never blocks the universe render.
     try {
@@ -2120,23 +2132,52 @@ async function loadPortfolio() {
 }
 
 function renderPortfolio() {
-  if (!currentPortfolio.length) {
-    document.getElementById('portfolioTable').innerHTML = '<div class="empty">No holdings yet.</div>';
-    return;
-  }
-  let html = `<div class="tbl-wrap"><table>
-  <thead><tr><th>Ticker</th><th>Industry</th><th>Shares</th><th>Avg Cost</th><th></th></tr></thead><tbody>`;
-  currentPortfolio.forEach(r => {
-    html += `<tr>
-      <td class="ticker-cell">${r.ticker}</td>
-      ${indCell(r.ticker)}
-      <td>${r.shares ?? '—'}</td>
-      <td>${r.avg_cost ? '₹'+fmtNum(r.avg_cost) : '—'}</td>
-      <td><button class="btn-sm danger" onclick="deleteHolding('${r.ticker}')">Remove</button></td>
-    </tr>`;
+  const box = document.getElementById('portfolioTable');
+  if (!currentPortfolio.length) { box.innerHTML = '<div class="empty">No holdings yet.</div>'; return; }
+  // Display only. Same prices as Rebalance: latest screen, official close for gold, average cost for cash.
+  const px = {}, ready = latestUniverse.length > 0;
+  [latestUniverse, latestTop15, latestPassing].forEach(l => l.forEach(r => { px[uNorm(r.ticker)] = r.price; }));
+  const gold = (document.getElementById('pGoldTicker')?.value || 'GOLDBEES').trim().toUpperCase();
+  const rows = currentPortfolio.map(r => {
+    const n = uNorm(r.ticker), cash = n === 'LIQUIDCASE', isGold = n === gold;
+    const mkt = isGold ? goldClose(n) : px[n] ?? null, cost = Number(r.avg_cost) || null, sh = Number(r.shares) || 0;
+    const price = mkt ?? (isGold ? null : cost);
+    return { r, n, sh, cost, mkt, price, other: cash || isGold, cash, val: price == null ? null : price * sh, inv: cost == null ? null : cost * sh };
   });
-  html += '</tbody></table></div>';
-  document.getElementById('portfolioTable').innerHTML = html;
+  const sum = (a, k) => a.reduce((t, x) => t + (x[k] ?? 0), 0);
+  const total = sum(rows, 'val'), noPrice = rows.filter(x => x.mkt == null && !x.cash), noCost = rows.filter(x => x.inv == null);
+  const invested = sum(rows, 'inv'), pnl = total - invested;
+  const signed = v => `${v >= 0 ? '+' : '-'}₹${fmtNum(Math.abs(v), 0)}`, col = v => v >= 0 ? 'var(--green)' : 'var(--red)';
+  const nStocks = rows.filter(x => !x.other).length;
+  const stat = (l, v, sub = '', lead = '', c = '') => `<div class="stat${lead}"><span>${l}</span><b${c ? ` style="color:${c}"` : ''}>${v}</b>${sub ? `<i>${sub}</i>` : ''}</div>`;
+  let html = '';
+  if (ready) html += `<div class="stats pf-stats">
+    ${stat('Value now', '₹' + fmtNum(total, 0), `${nStocks} stocks${window._latestRun ? `, ${uDate(window._latestRun.date)} prices` : ''}`, ' lead')}
+    ${noCost.length ? stat('Invested', '—', `average cost missing for ${noCost.length} of ${rows.length}`)
+      : stat('Invested', '₹' + fmtNum(invested, 0)) + (noPrice.length ? '' : stat('Unrealised P&amp;L', signed(pnl), `${pnl >= 0 ? '+' : ''}${(pnl / invested * 100).toFixed(1)}%`, '', col(pnl)))}
+  </div>${noPrice.length ? `<div class="u-note pf-warn">No market price for ${noPrice.map(x => srEsc(x.n)).join(', ')}: ${noPrice.some(x => x.val != null) ? 'counted at average cost' : 'left out of the total'}.</div>` : ''}`;
+  const line = x => {
+    const gain = ready && x.mkt != null && x.inv ? x.val - x.inv : null;
+    return `<tr onclick="this.classList.toggle('open')">
+      <td class="ticker-cell">${srEsc(dispT(x.r.ticker))}</td>
+      ${indCell(x.r.ticker)}
+      <td>${ready && x.val != null ? '₹' + fmtNum(x.val, 0) : '—'}</td>
+      <td data-l="Share">${ready && total && x.val != null ? (x.val / total * 100).toFixed(1) + '%' : '—'}</td>
+      <td${gain != null ? ` style="color:${col(gain)}"` : ''}>${gain != null ? `${gain >= 0 ? '+' : ''}${(gain / x.inv * 100).toFixed(1)}%` : '—'}</td>
+      <td data-l="Shares">${x.r.shares ?? '—'}</td>
+      <td data-l="Avg cost">${x.r.avg_cost ? '₹' + fmtNum(x.r.avg_cost) : '—'}</td>
+      <td data-l="Price">${x.mkt != null ? '₹' + fmtNum(x.mkt) : x.cash ? 'at cost' : '—'}</td>
+      <td><button class="btn-sm danger" onclick="event.stopPropagation();deleteHolding('${x.r.ticker}')">Remove</button></td>
+    </tr>`;
+  };
+  html += `<div class="tbl-wrap cards"><table class="c-pf"><thead><tr>
+    <th>Ticker</th><th>Industry</th><th>Value</th><th>Share</th><th>P&amp;L</th><th>Shares</th><th>Avg Cost</th><th>Price</th><th></th></tr></thead><tbody>`;
+  [['Stocks', rows.filter(x => !x.other)], ['Gold and cash', rows.filter(x => x.other)]].forEach(([t, g]) => {
+    if (!g.length) return;
+    if (ready) g.sort((a, b) => (b.val ?? -1) - (a.val ?? -1));
+    html += `<tr class="grp"><td colspan="9">${t} <span>${ready && total ? (sum(g, 'val') / total * 100).toFixed(1) + '% of the total' : ''}</span></td></tr>` + g.map(line).join('');
+  });
+  box.innerHTML = html + '</tbody></table></div>';
 }
 
 async function addHolding() {
