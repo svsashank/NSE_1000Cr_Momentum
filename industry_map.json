@@ -1,8 +1,8 @@
 {
 "_comment": "Sector/industry classification from Yahoo Finance. Written by fetch_industry.py. Informational only — not used by ranking.",
 "source": "yahoo",
-"updated_at": "2026-12-21T08:50:15+00:00",
-"count": 2658,
+"updated_at": "2026-12-27T10:46:40+00:00",
+"count": 2664,
 "tickers": {
 "20MICRONS": {
 "sector": "Basic Materials",
@@ -888,6 +888,11 @@
 "sector": "Financial Services",
 "industry": "Capital Markets",
 "name": "Apoorva Leasing Finance and Investment Company Limited"
+},
+"APPLCONTNR": {
+"sector": "Industrials",
+"industry": "Specialty Industrial Machinery",
+"name": "APPL CONTAINERS LIMITED"
 },
 "APTECHT": {
 "sector": "Consumer Defensive",
@@ -2233,6 +2238,11 @@
 "sector": "Financial Services",
 "industry": "Financial Data & Stock Exchanges",
 "name": "CARE Ratings Limited"
+},
+"CARLINDIA": {
+"sector": "Consumer Defensive",
+"industry": "Beverages - Brewers",
+"name": "CARLSBERG INDIA LIMITED"
 },
 "CARRARO": {
 "sector": "Consumer Cyclical",
@@ -5028,6 +5038,11 @@
 "sector": "Real Estate",
 "industry": "Real Estate - Development",
 "name": "Horizon Industrial Parks Limited"
+},
+"HOTELPOLO": {
+"sector": "Consumer Cyclical",
+"industry": "Resorts & Casinos",
+"name": "HOTEL POLO TOWERS LIMITED"
 },
 "HPAL": {
 "sector": "Basic Materials",
@@ -10774,6 +10789,11 @@
 "industry": "Asset Management",
 "name": "SIL Investments Limited"
 },
+"SILLVERTON": {
+"sector": "Basic Materials",
+"industry": "Paper & Paper Products",
+"name": "SILLVERTON INDUSTRIES LTD"
+},
 "SILVERTUC": {
 "sector": "Technology",
 "industry": "Information Technology Services",
@@ -11498,6 +11518,11 @@
 "sector": "Industrials",
 "industry": "Specialty Industrial Machinery",
 "name": "Suzlon Energy Limited"
+},
+"SVATANTRA": {
+"sector": "Financial Services",
+"industry": "Credit Services",
+"name": "SVATANTRA MICROFIN LTD"
 },
 "SVGLOBAL": {
 "sector": "Real Estate",
@@ -12333,6 +12358,11 @@
 "sector": "Financial Services",
 "industry": "Credit Services",
 "name": "UGRO Capital Limited"
+},
+"UJINPHARMA": {
+"sector": "Basic Materials",
+"industry": "Specialty Chemicals",
+"name": "UJIN PHARMA LIMITED"
 },
 "UJJIVANSFB": {
 "sector": "Financial Services",
